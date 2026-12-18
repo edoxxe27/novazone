@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquette de site</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--p:#333;--s:#e9a93a;--bg:#fff;--ink:#1b1b1f;--muted:#5d5d66;--card:#fff;--line:rgba(0,0,0,.08);--radius:18px;
+  --fh:'Bricolage Grotesque',system-ui,sans-serif;--fb:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;font-family:var(--fb);color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:76px}
+@media (min-width:760px){body{padding-bottom:0}}
+h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0 0 .5em}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;border:2px solid transparent;cursor:pointer;font-size:1rem;font-family:var(--fb);transition:transform .15s ease,box-shadow .15s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--s);outline-offset:2px}
+.btn-p{background:var(--p);color:#fff}
+.btn-s{background:var(--s);color:#1b1b1f}
+.btn-o{border-color:currentColor;background:transparent}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:800;font-size:1.1rem;min-width:0}
+.brand span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--p);color:#fff;font-size:1.1rem}
+.top .btn{min-height:44px;padding:0 16px;font-size:.95rem}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:72px 0 84px;background:var(--p);color:#fff}
+.hero::before{content:"";position:absolute;inset:auto -10% -55% 35%;height:120%;border-radius:50%;background:var(--s);opacity:.22}
+.hero::after{content:"";position:absolute;width:280px;height:280px;left:-90px;top:-90px;border-radius:50%;border:44px solid rgba(255,255,255,.07)}
+.hero .wrap{position:relative;z-index:1}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;opacity:.9;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12)}
+.hero h1{overflow-wrap:anywhere;font-size:clamp(2.4rem,8vw,4.8rem);font-weight:800;letter-spacing:-.02em;max-width:14ch}
+.hero .slogan{font-size:clamp(1.1rem,3.4vw,1.45rem);max-width:36ch;opacity:.95;margin:0 0 28px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:12px}
+.hero .btn-o{color:#fff}
+
+section.block{padding:64px 0}
+.eyebrow{color:var(--p);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.8rem;margin:0 0 8px}
+h2{font-size:clamp(1.8rem,5vw,2.6rem)}
+.about{display:grid;gap:32px;align-items:center}
+@media (min-width:760px){.about{grid-template-columns:1.2fr 1fr}}
+.about p.lead{font-size:1.15rem;color:var(--muted);margin:0}
+.badge-art{aspect-ratio:1/1;max-width:340px;width:100%;justify-self:center;border-radius:32px;background:
+  radial-gradient(circle at 30% 30%,var(--s) 0 22%,transparent 23%),
+  radial-gradient(circle at 70% 75%,color-mix(in srgb,var(--p) 30%,transparent) 0 30%,transparent 31%),
+  color-mix(in srgb,var(--p) 10%,var(--bg));display:grid;place-items:center;font-size:5.5rem;border:1px solid var(--line)}
+
+.cards{display:grid;gap:18px;margin-top:28px}
+@media (min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;position:relative}
+.card .num{font-family:var(--fh);font-weight:800;font-size:.9rem;color:#fff;background:var(--p);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;margin-bottom:16px}
+.card h3{font-size:1.25rem}
+.card p{margin:0;color:var(--muted)}
+
+.hours{background:color-mix(in srgb,var(--p) 6%,var(--bg))}
+.hours-grid{display:grid;gap:28px}
+@media (min-width:760px){.hours-grid{grid-template-columns:1fr 1.2fr}}
+table.h{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
+table.h td{padding:13px 18px;border-bottom:1px solid var(--line)}
+table.h tr:last-child td{border-bottom:0}
+table.h td:last-child{text-align:right;font-weight:600}
+table.h tr.today{background:color-mix(in srgb,var(--s) 22%,transparent)}
+table.h .closed{color:var(--muted);font-weight:500}
+.raw{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+
+/* premium */
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:24px}
+@media (min-width:760px){.gallery{grid-template-columns:repeat(3,1fr)}}
+.ph{aspect-ratio:4/3;border-radius:14px;border:2px dashed color-mix(in srgb,var(--p) 35%,transparent);display:grid;place-items:center;text-align:center;color:var(--muted);font-size:.9rem;padding:10px;background:color-mix(in srgb,var(--s) 10%,var(--bg))}
+.ph b{display:block;font-size:1.6rem;margin-bottom:4px}
+form.resa{display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-top:24px}
+@media (min-width:760px){form.resa{grid-template-columns:1fr 1fr}form.resa .full{grid-column:1/-1}}
+form.resa label{display:grid;gap:6px;font-weight:600;font-size:.92rem}
+form.resa input,form.resa textarea,form.resa select{font:inherit;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);background:var(--bg);color:var(--ink)}
+.ok{display:none;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--s) 25%,var(--bg));font-weight:600}
+
+.find{display:grid;gap:24px}
+@media (min-width:760px){.find{grid-template-columns:1fr 1fr;align-items:center}}
+.mapart{min-height:240px;border-radius:var(--radius);border:1px solid var(--line);position:relative;overflow:hidden;
+  background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(0deg,var(--line) 1px,transparent 1px) 0 0/34px 34px,color-mix(in srgb,var(--p) 6%,var(--bg))}
+.mapart::before{content:"";position:absolute;left:-10%;right:-10%;top:55%;height:22px;background:color-mix(in srgb,var(--s) 55%,transparent);transform:rotate(-8deg)}
+.mapart::after{content:"📍";position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:3rem}
+.info{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:10px;font-size:1.05rem}
+
+footer{padding:36px 0;background:var(--ink);color:#e9e9ee;font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+footer small{opacity:.7}
+
+.callbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:10px}
+.callbar .btn{flex:1}
+@media (min-width:760px){.callbar{display:none}}
+
+/* ---- Styles ---- */
+body.s1{--bg:#121214;--ink:#f3f1ec;--muted:#b6b3ad;--card:#1c1c20;--line:rgba(255,255,255,.1);--fh:'Fraunces',Georgia,serif}
+body.s1 .hero{background:#0b0b0c;border-bottom:1px solid var(--line)}
+body.s1 .hero::before{background:var(--p);opacity:.55}
+body.s1 .hero h1{font-weight:700;font-style:italic}
+body.s1 .eyebrow{color:var(--s)}
+body.s1 .card .num{background:var(--s);color:#111}
+body.s1 .mark{background:var(--s);color:#111}
+body.s1 .btn-p{background:var(--s);color:#111}
+body.s1 footer{background:#000}
+
+body.s2{--radius:6px}
+body.s2 .hero{background:var(--s);color:var(--ink)}
+body.s2 .hero::before{background:var(--p);opacity:1;inset:auto -20% -78% 45%}
+body.s2 .hero .btn-o{color:var(--ink)}
+body.s2 .kicker{background:var(--ink);color:#fff;opacity:1}
+body.s2 .hero h1{text-transform:uppercase;letter-spacing:-.03em}
+body.s2 .card,body.s2 table.h,body.s2 form.resa,body.s2 .raw,body.s2 .mapart,body.s2 .badge-art{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+body.s2 .btn{border-radius:8px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+body.s2 .btn-p{background:var(--p)}
+
+/* ---- Édition ---- */
+body.editing [data-k]{outline:2px dashed color-mix(in srgb,var(--s) 80%,#000);outline-offset:3px;border-radius:4px;cursor:text}
+body.editing [data-k]:focus{outline-style:solid;background:rgba(255,255,255,.08)}
+.editbar{position:fixed;z-index:50;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:#0e1430;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:var(--fb)}
+.editbar p{margin:0;font-size:.9rem}
+.editbar .btn{min-height:44px;background:#facc15;color:#111}
+.editbar input{flex:1 1 100%;min-height:44px;border-radius:10px;border:0;padding:0 12px;font:inherit;display:none}
+body.editing{padding-top:110px}
+.demo-note{font-size:.8rem;opacity:.7}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="trades.js"></script>
+<script>
+(function(){
+  'use strict';
+  const VR = window.VR, esc = VR.esc;
+  let data = window.SITE_DATA || VR.decodeSite(location.hash);
+  if (!data || !data.n) {
+    data = { n: 'Votre commerce', t: 'boulangerie', c: '', s: 0 };
+  }
+  const trade = VR.TRADES[data.t] || VR.TRADES.artisan;
+  const x = (data.x && typeof data.x === 'object') ? data.x : {};
+  const style = [0,1,2].includes(+data.s) ? +data.s : 0;
+  const premium = !!data.pr;
+  const editing = /[?&]edit=1\b/.test(location.search);
+
+  const root = document.documentElement.style;
+  root.setProperty('--p', trade.colors[0]);
+  root.setProperty('--s', trade.colors[1]);
+  if (style !== 1) root.setProperty('--bg', trade.colors[2]);
+  document.body.classList.add('s' + style);
+  document.title = data.n + (data.c ? ' — ' + data.c : '');
+
+  const T = k => (typeof x[k] === 'string' ? x[k] : null);
+  const fill = s => VR.fillText(s, data);
+  const txt = {
+    sl: T('sl') ?? trade.slogan,
+    in: T('in') ?? fill(trade.intro),
+    ab: T('ab') ?? ('Bienvenue chez ' + data.n),
+    st: T('st') ?? trade.section,
+    ct: T('ct') ?? trade.cta
+  };
+  trade.services.forEach((sv, i) => { txt['s'+i+'t'] = T('s'+i+'t') ?? sv.t; txt['s'+i+'d'] = T('s'+i+'d') ?? sv.d; });
+
+  const phone = (data.p || '').trim();
+  const tel = phone ? 'tel:' + phone.replace(/[^\d+]/g, '') : '#contact';
+  const addr = [data.a, data.c].filter(Boolean).join(', ');
+  const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([data.n, data.a, data.c].filter(Boolean).join(' '));
+  const hours = VR.parseOSMHours(data.h);
+  const todayIdx = (new Date().getDay() + 6) % 7;
+
+  let hoursHtml;
+  if (hours) {
+    hoursHtml = '<table class="h"><tbody>' + hours.map((r, i) =>
+      `<tr class="${i === todayIdx ? 'today' : ''}"><td>${esc(r.day)}${i === todayIdx ? ' · <small>aujourd’hui</small>' : ''}</td><td class="${r.text === 'Fermé' ? 'closed' : ''}">${esc(r.text)}</td></tr>`).join('') + '</tbody></table>';
+  } else if (data.h) {
+    hoursHtml = `<div class="raw">${esc(data.h)}</div>`;
+  } else {
+    hoursHtml = `<div class="raw">Horaires à préciser — appelez-nous, on vous répond avec plaisir.</div>`;
+  }
+
+  const ctaHref = premium ? '#reserver' : tel;
+
+  document.getElementById('root').innerHTML = `
+  <header class="top"><div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">${esc(trade.icon)}</span><span data-k="n">${esc(data.n)}</span></div>
+    <a class="btn btn-p" href="${esc(tel)}">📞 <span>${phone ? 'Appeler' : 'Contact'}</span></a>
+  </div></header>
+
+  <main>
+  <section class="hero"><div class="wrap">
+    <p class="kicker">${esc(trade.label)}${data.c ? ' · ' + esc(data.c) : ''}</p>
+    <h1 data-k="n">${esc(data.n)}</h1>
+    <p class="slogan" data-k="sl">${esc(txt.sl)}</p>
+    <div class="actions">
+      <a class="btn btn-s" href="${esc(ctaHref)}" data-k="ct">${esc(txt.ct)}</a>
+      <a class="btn btn-o" href="#contact">Nous trouver</a>
+    </div>
+  </div></section>
+
+  <section class="block"><div class="wrap about">
+    <div>
+      <p class="eyebrow">Qui sommes-nous</p>
+      <h2 data-k="ab">${esc(txt.ab)}</h2>
+      <p class="lead" data-k="in">${esc(txt.in)}</p>
+    </div>
+    <div class="badge-art" aria-hidden="true">${esc(trade.icon)}</div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <p class="eyebrow">Ce que nous proposons</p>
+    <h2 data-k="st">${esc(txt.st)}</h2>
+    <div class="cards">
+      ${[0,1,2].map(i => `<article class="card"><div class="num">0${i+1}</div><h3 data-k="s${i}t">${esc(txt['s'+i+'t'])}</h3><p data-k="s${i}d">${esc(txt['s'+i+'d'])}</p></article>`).join('')}
+    </div>
+  </div></section>
+
+  ${premium ? `
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <p class="eyebrow">En images</p>
+    <h2>Notre galerie</h2>
+    <div class="gallery">
+      ${['La devanture','L’intérieur','Nos produits','L’équipe','Un détail','Nos clients'].map(l => `<div class="ph"><div><b>📷</b>${esc(l)}<br><small>Photo à ajouter</small></div></div>`).join('')}
+    </div>
+  </div></section>
+  <section class="block" id="reserver" style="padding-top:0"><div class="wrap">
+    <p class="eyebrow">En ligne, 24h/24</p>
+    <h2>Réserver</h2>
+    <form class="resa" novalidate>
+      <label>Votre nom<input name="nom" autocomplete="name" required></label>
+      <label>Téléphone<input name="tel" type="tel" autocomplete="tel" required></label>
+      <label>Date<input name="date" type="date" required></label>
+      <label>Heure<input name="heure" type="time"></label>
+      <label class="full">Message<textarea name="msg" rows="3" placeholder="Une précision ?"></textarea></label>
+      <button class="btn btn-p full" type="submit">Envoyer ma demande</button>
+      <p class="ok full" role="status">Merci ! (Ceci est une démonstration : aucune demande n’a été envoyée.)</p>
+    </form>
+  </div></section>` : ''}
+
+  <section class="block hours"><div class="wrap hours-grid">
+    <div>
+      <p class="eyebrow">Horaires</p>
+      <h2>Quand passer nous voir ?</h2>
+      <p style="color:var(--muted)">Les horaires peuvent varier les jours fériés. Un doute ? Un coup de fil suffit.</p>
+    </div>
+    ${hoursHtml}
+  </div></section>
+
+  <section class="block" id="contact"><div class="wrap find">
+    <div>
+      <p class="eyebrow">Contact</p>
+      <h2>Nous trouver</h2>
+      <ul class="info">
+        <li>📍 <span data-k="a">${esc(data.a || 'Adresse à compléter')}</span>${data.c ? ', ' + esc(data.c) : ''}</li>
+        <li>📞 <span data-k="p">${esc(phone || 'Téléphone à compléter')}</span></li>
+      </ul>
+      <div class="actions" style="display:flex;flex-wrap:wrap;gap:12px">
+        <a class="btn btn-p" href="${esc(mapsUrl)}" target="_blank" rel="noopener">Itinéraire Google Maps</a>
+        ${phone ? `<a class="btn btn-o" href="${esc(tel)}">Appeler</a>` : ''}
+      </div>
+    </div>
+    <div class="mapart" role="img" aria-label="Plan stylisé"></div>
+  </div></section>
+  </main>
+
+  <footer><div class="wrap">
+    <span>© ${new Date().getFullYear()} ${esc(data.n)}${addr ? ' · ' + esc(addr) : ''}</span>
+    <small class="demo-note">Maquette de démonstration — non officielle</small>
+  </div></footer>
+
+  <nav class="callbar" aria-label="Actions rapides">
+    <a class="btn btn-p" href="${esc(tel)}">📞 ${phone ? 'Appeler' : 'Contact'}</a>
+    <a class="btn btn-o" href="#contact" style="color:var(--ink)">Itinéraire</a>
+  </nav>`;
+
+  // Ancres internes (fonctionnent aussi en srcdoc avec <base href>)
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    if (editing && a.matches('[data-k]')) { e.preventDefault(); return; }
+    const id = a.getAttribute('href').slice(1);
+    const el = id && document.getElementById(id);
+    e.preventDefault();
+    if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+
+  const form = document.querySelector('form.resa');
+  if (form) form.addEventListener('submit', e => {
+    e.preventDefault();
+    form.querySelector('.ok').style.display = 'block';
+  });
+
+  // Le lien change (nouveau style, autre commerce) : on recharge la maquette
+  if (!window.SITE_DATA) window.addEventListener('hashchange', () => location.reload());
+
+  /* ---------- Mode modification ---------- */
+  if (!editing) return;
+  document.body.classList.add('editing');
+  document.querySelectorAll('[data-k]').forEach(el => {
+    try { el.contentEditable = 'plaintext-only'; } catch (e) { /* navigateur ancien */ }
+    if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+    el.spellcheck = true;
+    el.addEventListener('input', () => {
+      const k = el.dataset.k;
+      document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o !== el) o.textContent = el.textContent; });
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && el.tagName !== 'P') { e.preventDefault(); el.blur(); } });
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, t);
+    });
+  });
+
+  const bar = document.createElement('div');
+  bar.className = 'editbar';
+  bar.innerHTML = '<p>✏️ <b>Mode modification</b> — clique sur un texte pour le changer.</p><button class="btn" type="button">Générer et copier le lien</button><input readonly aria-label="Nouveau lien">';
+  document.body.appendChild(bar);
+  const out = bar.querySelector('input');
+  bar.querySelector('button').addEventListener('click', async () => {
+    const val = k => { const el = document.querySelector(`[data-k="${k}"]`); return el ? el.textContent.trim() : ''; };
+    const nd = Object.assign({}, data);
+    delete nd.x;
+    nd.n = val('n') || data.n;
+    const a = val('a'); nd.a = (a && a !== 'Adresse à compléter') ? a : (data.a || '');
+    const p = val('p'); nd.p = (p && p !== 'Téléphone à compléter') ? p : (data.p || '');
+    const nx = {};
+    ['sl','in','ab','st','ct','s0t','s0d','s1t','s1d','s2t','s2d'].forEach(k => {
+      const v = val(k);
+      // On ne stocke que ce qui diffère du texte par défaut, pour garder un lien court
+      const def = k === 'ab' ? 'Bienvenue chez ' + data.n : (k === 'in' ? fill(trade.intro) : (k === 'sl' ? trade.slogan : k === 'st' ? trade.section : k === 'ct' ? trade.cta : trade.services[+k[1]][k[2] === 't' ? 't' : 'd']));
+      if (v && v !== def) nx[k] = v;
+    });
+    if (Object.keys(nx).length) nd.x = nx;
+    const url = new URL('demo.html', location.href).href + '#' + VR.encodeSite(nd);
+    try { if (nd.i) localStorage.setItem('vr_x_' + nd.i, JSON.stringify({ n: nd.n, a: nd.a, p: nd.p, x: nd.x || {} })); } catch (e) {}
+    out.style.display = 'block';
+    out.value = url;
+    try { await navigator.clipboard.writeText(url); bar.querySelector('button').textContent = 'Lien copié ✓'; }
+    catch (e) { out.select(); bar.querySelector('button').textContent = 'Copie le lien ci-dessous'; }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VitrineRadar — trouve les commerces sans site internet</title>
+<meta name="description" content="Repère les commerces de ta ville qui n'ont pas de site internet, génère leur maquette en un clic et vends-leur leur site vitrine.">
+<meta name="theme-color" content="#050b1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+:root{
+  --night:#050b1f;--deep:#0a1433;--panel:#0f1b42;--panel2:#13235a;--line:rgba(160,190,255,.16);
+  --ink:#eef3ff;--muted:#9fb0d8;--blue:#4f8cff;--blue2:#2f6bff;--yellow:#facc15;--green:#34d399;--red:#f87171;
+  --fh:'Bricolage Grotesque',system-ui,sans-serif;--fb:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--ink);font-family:var(--fb);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:var(--fh);line-height:1.05;margin:0 0 .5em;letter-spacing:-.015em}
+a{color:#9cc1ff}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 1rem/1 var(--fb);cursor:pointer;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.06);transition:transform .15s ease,background .15s ease,box-shadow .2s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.12)}
+.btn-main{background:var(--yellow);color:#111;box-shadow:0 0 0 0 rgba(250,204,21,.5),0 10px 30px rgba(250,204,21,.25)}
+.btn-main:hover{background:#ffd93d}
+.btn-blue{background:var(--blue2);color:#fff}
+.btn-blue:hover{background:var(--blue)}
+.btn-ghost{border-color:var(--line);background:transparent}
+.btn-sm{min-height:44px;padding:0 14px;font-size:.92rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ---------- Étoiles ---------- */
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.layer{position:relative;z-index:1}
+
+/* ---------- Navigation ---------- */
+.nav{position:absolute;top:0;left:0;right:0;z-index:5}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;min-height:72px;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none}
+.logo-dot{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9cc6ff,var(--blue2) 60%,#0b2a6b);position:relative;box-shadow:0 0 18px rgba(79,140,255,.6)}
+.logo-dot::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(250,204,21,.7);clip-path:polygon(50% 50%,100% 0,100% 50%)}
+.nav-links{display:none;gap:4px}
+.nav-links a{color:var(--muted);text-decoration:none;padding:12px 12px;border-radius:10px;font-weight:500}
+.nav-links a:hover{color:var(--ink)}
+@media (min-width:860px){.nav-links{display:flex}}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-start;padding:120px 0 clamp(190px,30vw,260px);overflow:hidden}
+.hero .wrap{position:relative;z-index:2;text-align:center}
+.tag{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(15,27,66,.6);color:var(--muted);font-size:.88rem;margin-bottom:22px}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 10px var(--yellow);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.3}}
+.hero h1{font-size:clamp(2.4rem,7.4vw,5.4rem);font-weight:800;max-width:15ch;margin:0 auto .35em}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--yellow),#ffe98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{color:var(--muted);font-size:clamp(1.05rem,2.6vw,1.25rem);max-width:40rem;margin:0 auto 30px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.hero-cta .btn-main{min-height:58px;padding:0 30px;font-size:1.1rem}
+#resume{display:none}
+.earth{position:absolute;z-index:1;left:50%;transform:translateX(-50%);width:min(170vw,1500px);aspect-ratio:1;top:calc(100% - clamp(150px,24vw,220px));border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 0%,rgba(255,255,255,.35),transparent 18%),
+    radial-gradient(ellipse 14% 6% at 28% 8%,rgba(64,180,140,.55),transparent 70%),
+    radial-gradient(ellipse 10% 4% at 62% 6%,rgba(64,180,140,.45),transparent 70%),
+    radial-gradient(ellipse 18% 5% at 80% 14%,rgba(64,180,140,.35),transparent 70%),
+    radial-gradient(circle at 50% 18%,#5aa8ff 0%,#2a6fe0 16%,#123f9e 32%,#08245e 48%,#04112f 64%);
+  box-shadow:0 -10px 60px 10px rgba(79,140,255,.45),0 -2px 160px 40px rgba(47,107,255,.25),inset 0 30px 80px rgba(170,215,255,.35)}
+.blip{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 12px var(--yellow)}
+.blip::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--yellow);animation:ping 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.blip.b{background:#8ec1ff;box-shadow:0 0 12px #8ec1ff}.blip.b::after{border-color:#8ec1ff}
+@keyframes ping{from{transform:scale(1);opacity:.9}to{transform:scale(4.5);opacity:0}}
+.stats{display:flex;gap:clamp(16px,4vw,36px);justify-content:center;margin-top:36px;color:var(--muted);font-size:.9rem;flex-wrap:wrap}
+.stats b{display:block;color:var(--ink);font-family:var(--fh);font-size:1.6rem}
+
+/* ---------- Sections ---------- */
+section.s{padding:88px 0;position:relative}
+.kick{color:var(--yellow);text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:.78rem;margin:0 0 10px}
+h2.big{font-size:clamp(2rem,5vw,3.2rem);max-width:20ch}
+.lead{color:var(--muted);font-size:1.1rem;max-width:44rem}
+.steps{display:grid;gap:18px;margin-top:36px;counter-reset:st}
+@media (min-width:860px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{background:linear-gradient(180deg,rgba(19,35,90,.75),rgba(10,20,51,.75));border:1px solid var(--line);border-radius:var(--r);padding:28px;position:relative;overflow:hidden}
+.step::before{counter-increment:st;content:"0" counter(st);font-family:var(--fh);font-weight:800;font-size:3.6rem;color:rgba(79,140,255,.22);position:absolute;right:18px;top:4px}
+.step .ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;background:rgba(79,140,255,.16);margin-bottom:18px}
+.step h3{font-size:1.35rem}
+.step p{color:var(--muted);margin:0}
+
+/* Galerie défilante */
+.marquee{overflow:hidden;margin-top:36px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track{display:flex;gap:18px;width:max-content;animation:scroll 110s linear infinite;padding:8px 0 18px}
+.marquee:hover .track,.marquee:focus-within .track{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(calc(-50% - 9px))}}
+.gcard{flex:none;width:250px;text-decoration:none;color:var(--ink);border-radius:16px;transition:transform .2s ease}
+.gcard:hover{transform:translateY(-4px)}
+.mini{height:300px;border-radius:16px;overflow:hidden;background:var(--bgc);color:#1b1b1f;border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;font-size:10px}
+.mini .mt{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-weight:700}
+.mini .mt span:last-child{background:var(--pc);color:#fff;border-radius:99px;padding:3px 8px;font-size:9px}
+.mini .mh{background:var(--pc);color:#fff;padding:16px 12px 20px;position:relative;overflow:hidden}
+.mini .mh::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:var(--sc);opacity:.35;right:-40px;bottom:-60px}
+.mini .mh b{display:block;font-family:var(--fh);font-size:19px;line-height:1.05;margin-bottom:6px;position:relative;z-index:1}
+.mini .mh small{display:block;opacity:.9;position:relative;z-index:1;font-size:10px}
+.mini .mh i{display:inline-block;margin-top:10px;background:var(--sc);color:#111;font-style:normal;font-weight:700;border-radius:99px;padding:4px 10px;position:relative;z-index:1}
+.mini .mc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 10px}
+.mini .mc div{height:62px;border-radius:8px;background:#fff;border:1px solid rgba(0,0,0,.07);padding:6px;font-size:8px;font-weight:600}
+.mini .mc div::before{content:"";display:block;width:14px;height:14px;border-radius:4px;background:var(--pc);margin-bottom:5px}
+.mini .ml{margin:auto 10px 10px;height:46px;border-radius:8px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,transparent 1px 14px),repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0 1px,transparent 1px 14px),#fff}
+.gcap{padding:10px 4px 0;font-size:.9rem}
+.gcap b{display:block}
+.gcap span{color:var(--muted);font-size:.82rem}
+
+/* FAQ */
+.faq{display:grid;gap:12px;margin-top:32px;max-width:860px}
+.faq details{background:rgba(15,27,66,.7);border:1px solid var(--line);border-radius:14px;padding:0 20px}
+.faq summary{cursor:pointer;list-style:none;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:600;font-size:1.05rem}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:1.5rem;color:var(--yellow);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq .a{color:var(--muted);padding-bottom:18px}
+.faq .a p{margin:0 0 .8em}
+
+footer.foot{border-top:1px solid var(--line);padding:40px 0 48px;color:var(--muted);font-size:.9rem;background:rgba(5,11,31,.85)}
+footer.foot .wrap{display:grid;gap:18px}
+@media (min-width:860px){footer.foot .wrap{grid-template-columns:1fr 2fr}}
+footer.foot p{margin:0 0 6px}
+
+/* ---------- Dialogues ---------- */
+dialog{border:1px solid var(--line);background:var(--deep);color:var(--ink);border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 30px 90px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(2,6,20,.72);backdrop-filter:blur(4px)}
+.dlg-in{padding:24px}
+.dlg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.dlg-head h2{font-size:1.6rem;margin:0;overflow-wrap:anywhere}
+.x{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:1.3rem;cursor:pointer}
+.field{display:grid;gap:6px;margin-bottom:14px;font-weight:600;font-size:.92rem}
+.field small{font-weight:400;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(--line);border-radius:12px;min-height:48px;padding:10px 14px;width:100%}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+select{cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 160px}
+.status-msg{min-height:1.5em;color:var(--muted);margin:12px 0 0;font-size:.95rem}
+.status-msg.err{color:var(--red)}
+.spinner{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--yellow);animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.choices{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.choices button{width:100%;text-align:left;min-height:56px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer;font:inherit}
+.choices button:hover{background:rgba(79,140,255,.16)}
+.choices small{display:block;color:var(--muted)}
+.countries{color:var(--muted);font-size:.82rem;margin-top:12px}
+
+/* ---------- Vue application ---------- */
+#app{position:relative;z-index:1;min-height:100vh;padding-bottom:40px}
+.appbar{position:sticky;top:0;z-index:600;background:rgba(5,11,31,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.appbar .wrap{display:flex;align-items:center;gap:10px;min-height:64px;max-width:1400px}
+.appbar h2{font-size:1.2rem;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar h2 small{color:var(--muted);font-family:var(--fb);font-weight:500;font-size:.85rem;margin-left:6px}
+.app-grid{display:grid;gap:16px;max-width:1400px;margin:16px auto 0;padding:0 12px}
+@media (min-width:1000px){.app-grid{grid-template-columns:1fr 420px;padding:0 20px}}
+.mapbox{position:relative;z-index:0;isolation:isolate;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);height:58vh;min-height:360px;background:#0a1433}
+@media (min-width:1000px){.mapbox{height:calc(100vh - 112px);position:sticky;top:80px}}
+#map{position:absolute;inset:0}
+.counter{position:absolute;z-index:500;left:12px;top:12px;right:12px;max-width:380px;padding:14px 16px;border-radius:16px;background:rgba(5,11,31,.82);backdrop-filter:blur(8px);border:1px solid var(--line);pointer-events:auto}
+.counter .big{font-family:var(--fh);font-weight:800;font-size:clamp(2.6rem,9vw,3.8rem);line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
+.counter .lbl{color:var(--ink);font-weight:600;margin:4px 0 10px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);cursor:pointer;min-height:32px;font-family:var(--fb)}
+.pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot-b{background:var(--blue)}.dot-y{background:var(--yellow)}
+.map-note{position:absolute;z-index:500;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted)}
+.leaflet-container{font-family:var(--fb)}
+.leaflet-tooltip{font-weight:600}
+
+.panel{background:rgba(10,20,51,.92);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.panel h3{font-size:1.45rem;margin-bottom:12px}
+.seg{display:flex;background:#0a163d;border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:10px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 .9rem var(--fb);cursor:pointer;padding:0 6px}
+.seg button[aria-pressed="true"]{background:var(--blue2);color:#fff}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tools .full{grid-column:1/-1}
+.list-info{color:var(--muted);font-size:.88rem;margin:6px 0 10px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pitem{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 10px 10px 12px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-left:4px solid var(--blue)}
+.pitem.social{border-left-color:var(--yellow)}
+.pitem .open{all:unset;cursor:pointer;display:block;min-height:44px;min-width:0;border-radius:8px}
+.pitem .open:focus-visible{outline:3px solid var(--yellow)}
+.pitem b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem small{display:block;color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem select{min-height:44px;width:auto;max-width:140px;font-size:.82rem;padding:6px 8px}
+.st-contacted{color:#93c5fd}.st-interested{color:var(--yellow)}.st-signed{color:var(--green)}.st-no{color:var(--red)}
+.more{width:100%;margin-top:10px}
+.empty{color:var(--muted);text-align:center;padding:24px 10px}
+
+.sim{max-width:1400px;margin:16px auto 0;padding:0 12px}
+@media (min-width:1000px){.sim{padding:0 20px}}
+.sim-in{background:linear-gradient(135deg,rgba(19,35,90,.9),rgba(10,20,51,.9));border:1px solid var(--line);border-radius:var(--r);padding:22px;display:grid;gap:22px}
+@media (min-width:860px){.sim-in{grid-template-columns:1.3fr 1fr;align-items:center}}
+.range{margin-bottom:16px}
+.range label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.range output{color:var(--yellow);font-variant-numeric:tabular-nums}
+input[type=range]{padding:0;min-height:44px;background:transparent;border:0;accent-color:var(--yellow)}
+.result{text-align:center;padding:20px;border-radius:16px;background:rgba(5,11,31,.6);border:1px solid var(--line)}
+.result .money{font-family:var(--fh);font-weight:800;font-size:clamp(2.4rem,7vw,3.6rem);color:var(--yellow);line-height:1.1;font-variant-numeric:tabular-nums}
+.result p{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+.warn{font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+
+/* ---------- Fiche commerce ---------- */
+dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max-height:none}
+.fiche .dlg-in{height:100%;overflow:auto;padding:18px}
+.fiche-grid{display:grid;gap:18px}
+@media (min-width:980px){.fiche-grid{grid-template-columns:400px 1fr}}
+.fiche .meta{color:var(--muted);margin:4px 0 0;font-size:.92rem}
+.phone{background:#000;border-radius:30px;padding:10px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.phone iframe{display:block;width:100%;height:min(62vh,640px);border:0;border-radius:22px;background:#fff}
+.ftools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ftools .btn{width:100%}
+.ftools .full{grid-column:1/-1}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:14px 0 10px;scrollbar-width:thin}
+.tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 .9rem var(--fb);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--night)}
+.tabpanel textarea{min-height:300px;font-size:.95rem}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.92rem;cursor:pointer}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--yellow)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:rgba(79,140,255,.2);color:#bcd3ff}
+.badge.y{background:rgba(250,204,21,.18);color:var(--yellow)}
+
+.toast{position:fixed;z-index:2000;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--night);font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.25s ease;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:699px){.counter{padding:10px 12px}.counter .big{font-size:2.4rem}.counter .lbl{margin:2px 0 6px;font-size:.9rem}.pill[data-pt]{display:none}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<!-- ================= ACCUEIL ================= -->
+<div id="home" class="layer">
+  <header class="nav"><div class="wrap">
+    <a class="logo" href="#top" aria-label="VitrineRadar, accueil"><span class="logo-dot" aria-hidden="true"></span>VitrineRadar</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a><a href="#faq">FAQ</a>
+    </nav>
+    <button class="btn btn-ghost btn-sm js-scan" type="button">Scanner</button>
+  </div></header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <p class="tag"><i aria-hidden="true"></i>Données ouvertes OpenStreetMap · 10 pays francophones</p>
+        <h1>Trouve les commerces sans site. <em>Vends-leur le leur.</em></h1>
+        <p class="sub">VitrineRadar repère les commerces indépendants de ta ville qui n'ont pas de site internet, et leur prépare une maquette à leur nom. Tu n'as plus qu'à passer la porte.</p>
+        <div class="hero-cta">
+          <button class="btn btn-main js-scan" type="button">📡 Scanner ma ville</button>
+          <button class="btn btn-ghost" id="resume" type="button"></button>
+        </div>
+        <div class="stats" aria-label="Chiffres clés">
+          <div><b>19</b>métiers couverts</div>
+          <div><b>1 clic</b>par maquette</div>
+          <div><b>0 €</b>pour commencer</div>
+        </div>
+      </div>
+      <div class="earth" aria-hidden="true">
+        <span class="blip" style="left:38%;top:7%"></span>
+        <span class="blip b" style="left:47%;top:3.5%;animation-delay:.6s"></span>
+        <span class="blip" style="left:58%;top:5%"></span>
+        <span class="blip b" style="left:66%;top:10%"></span>
+        <span class="blip" style="left:30%;top:13%"></span>
+      </div>
+    </section>
+
+    <section class="s" id="comment" style="background:linear-gradient(180deg,#04112f,rgba(5,11,31,.9))">
+      <div class="wrap">
+        <p class="kick">Comment ça marche</p>
+        <h2 class="big">Trois étapes, de la carte à la signature.</h2>
+        <div class="steps">
+          <article class="step"><div class="ico" aria-hidden="true">📡</div><h3>Scanne ta ville</h3><p>On interroge OpenStreetMap pour lister les commerces indépendants (sans les chaînes) qui n'ont aucun site, ou seulement une page Instagram ou Facebook.</p></article>
+          <article class="step"><div class="ico" aria-hidden="true">🪄</div><h3>Montre-leur leur site</h3><p>Une maquette à leur nom, avec leurs horaires, leur adresse et leur métier, est prête en un clic. Un lien à envoyer, rien à installer.</p></article>
+          <article class="step"><div class="ico" aria-hidden="true">🤝</div><h3>Signe et suis tes prospects</h3><p>Scripts de prospection personnalisés, réponses aux objections, devis imprimable et suivi « contacté → signé » au même endroit.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="s" id="exemples" style="background:rgba(5,11,31,.9)">
+      <div class="wrap">
+        <p class="kick">19 exemples</p>
+        <h2 class="big">Une maquette pensée pour chaque métier.</h2>
+        <p class="lead">Couleurs, textes et prestations s'adaptent au commerce. Clique sur un exemple pour l'ouvrir (commerces fictifs).</p>
+      </div>
+      <div class="marquee" aria-label="Exemples de maquettes"><div class="track" id="track"></div></div>
+    </section>
+
+    <section class="s" id="faq" style="background:rgba(5,11,31,.9)">
+      <div class="wrap">
+        <p class="kick">Questions fréquentes</p>
+        <h2 class="big">Ce qu'il faut savoir avant de se lancer.</h2>
+        <div class="faq">
+          <details><summary>Combien vendre un site vitrine ?</summary><div class="a">
+            <p>Pour un petit commerce, un site d'une page bien fait se vend couramment entre <b>300 € et 900 €</b>, selon la ville, le nombre de sections et ce que tu inclus (photos, textes, nom de domaine). Ajoute une <b>maintenance mensuelle</b> (souvent 15 à 40 €/mois) qui couvre l'hébergement, les mises à jour des horaires et les petites modifications.</p>
+            <p>Commence plutôt bas pour tes premiers clients, demande-leur un avis, puis augmente tes prix.</p></div></details>
+          <details><summary>Faut-il un statut pour vendre des sites ?</summary><div class="a">
+            <p>Oui : dès que tu factures, il te faut une activité déclarée. En France, le statut de <b>micro-entrepreneur</b> est le plus simple : inscription gratuite en ligne, cotisations calculées sur ton chiffre d'affaires, et franchise en base de TVA tant que tu restes sous les seuils (mention « TVA non applicable, art. 293 B du CGI » sur tes devis et factures).</p>
+            <p>Les seuils et taux changent : vérifie-les sur le site officiel de l'URSSAF ou auprès de ta CCI. En Belgique, en Suisse, au Canada, au Maghreb ou en Afrique de l'Ouest, les règles sont différentes : renseigne-toi auprès des organismes locaux. Ceci n'est pas un conseil juridique ou fiscal.</p></div></details>
+          <details><summary>Les données sont-elles fiables ?</summary><div class="a">
+            <p>Les données viennent d'<b>OpenStreetMap</b>, une carte collaborative. Elles sont souvent excellentes, mais un commerce peut avoir fermé, changé de nom, ou avoir un site qui n'a pas été renseigné sur la carte.</p>
+            <p>Avant de contacter quelqu'un, utilise le bouton <b>« Vérifier sur Google »</b> de la fiche. Et si tu trouves une erreur, tu peux toi-même corriger OpenStreetMap : tout le monde en profite.</p></div></details>
+          <details><summary>Ai-je le droit de prospecter par e-mail ?</summary><div class="a">
+            <p>En France, la prospection par e-mail <b>entre professionnels</b> est autorisée sans accord préalable si le message concerne l'activité de la personne (un site pour son commerce, par exemple). Tu dois toujours : te présenter clairement, expliquer pourquoi tu écris, et proposer un moyen simple de ne plus être contacté (réponse « STOP »). Respecte immédiatement les demandes de désinscription.</p>
+            <p>N'achète pas de fichiers d'adresses, n'écris pas en masse, et ne relance pas sans fin. Au Canada, la loi anti-pourriel est plus stricte (consentement exprès ou tacite) ; en Belgique et en Suisse, les règles sont proches mais pas identiques. En cas de doute, privilégie la visite en boutique ou le téléphone. Ceci n'est pas un conseil juridique.</p></div></details>
+          <details><summary>Les maquettes sont-elles hébergées quelque part ?</summary><div class="a">
+            <p>Non : toutes les informations de la maquette sont contenues dans le lien lui-même. Rien n'est stocké sur un serveur. Ton suivi de prospects reste dans ton navigateur (pense à exporter en CSV).</p></div></details>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= APPLICATION ================= -->
+<div id="app" hidden>
+  <div class="appbar"><div class="wrap">
+    <button class="btn btn-ghost btn-sm" id="backHome" type="button" aria-label="Retour à l'accueil">←</button>
+    <h2 id="appCity">—</h2>
+    <button class="btn btn-main btn-sm js-scan" type="button">📡 Autre ville</button>
+  </div></div>
+
+  <div class="app-grid">
+    <div class="mapbox">
+      <div id="map" role="region" aria-label="Carte des commerces sans site"></div>
+      <div class="counter" aria-live="polite">
+        <div class="big" id="bigCount">0</div>
+        <div class="lbl">commerces sans site trouvés</div>
+        <div class="pills" id="pills"></div>
+      </div>
+    </div>
+
+    <aside class="panel" aria-labelledby="ptitle">
+      <h3 id="ptitle">Tes prospects</h3>
+      <div class="seg" role="group" aria-label="Filtrer par présence en ligne">
+        <button type="button" data-f="all" aria-pressed="true">Tous</button>
+        <button type="button" data-f="none" aria-pressed="false">Aucun site</button>
+        <button type="button" data-f="social" aria-pressed="false">Insta/FB</button>
+      </div>
+      <div class="tools">
+        <label class="sr" for="tradeFilter">Métier</label>
+        <select id="tradeFilter"></select>
+        <label class="sr" for="statusFilter">Statut</label>
+        <select id="statusFilter"></select>
+        <label class="sr" for="q">Rechercher</label>
+        <input id="q" class="full" type="search" placeholder="🔍 Rechercher un nom, une rue…" autocomplete="off">
+        <button class="btn btn-ghost btn-sm" id="csvBtn" type="button">⬇ Export CSV</button>
+        <button class="btn btn-blue btn-sm" id="addBtn" type="button">＋ Ajouter</button>
+      </div>
+      <p class="list-info" id="listInfo" aria-live="polite"></p>
+      <ul class="plist" id="plist"></ul>
+      <button class="btn btn-ghost more" id="more" type="button" hidden>Afficher plus</button>
+    </aside>
+  </div>
+
+  <section class="sim" aria-labelledby="simTitle"><div class="sim-in">
+    <div>
+      <p class="kick">Simulateur</p>
+      <h3 id="simTitle" style="font-size:1.6rem">Combien ça pourrait te rapporter ?</h3>
+      <div class="range"><label for="rPrice">Prix d'un site <output id="oPrice"></output></label><input type="range" id="rPrice" min="200" max="2500" step="50" value="600"></div>
+      <div class="range"><label for="rContacts">Commerces contactés / semaine <output id="oContacts"></output></label><input type="range" id="rContacts" min="5" max="100" step="5" value="30"></div>
+      <div class="range"><label for="rRate">Taux de « oui » <output id="oRate"></output></label><input type="range" id="rRate" min="1" max="20" step="1" value="5"></div>
+    </div>
+    <div class="result">
+      <div style="color:var(--muted);font-weight:600">Revenu mensuel estimé</div>
+      <div class="money" id="money">0 €</div>
+      <p id="moneyDetail"></p>
+      <p class="warn">⚠️ Simulation indicative : <b>aucun revenu garanti</b>. Les résultats dépendent de ta ville, de ton offre, de ton travail et de nombreux autres facteurs. Chiffre d'affaires brut, avant cotisations et impôts.</p>
+    </div>
+  </div></section>
+</div>
+
+<footer class="foot layer"><div class="wrap">
+  <div><a class="logo" href="#top"><span class="logo-dot" aria-hidden="true"></span>VitrineRadar</a><p style="margin-top:10px">Un outil pour aider les créateurs de sites à rencontrer les commerces de leur quartier.</p></div>
+  <div>
+    <p>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>, disponibles sous licence ODbL. Recherche via Nominatim, Photon (Komoot) et l'API Overpass.</p>
+    <p>Imagerie satellite : © <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> World Imagery — Esri, Maxar, Earthstar Geographics et la communauté des utilisateurs SIG. Noms de lieux © Esri.</p>
+    <p>Carte : <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>. Les maquettes générées sont des démonstrations non officielles. Aucun revenu n'est garanti.</p>
+  </div>
+</div></footer>
+
+<!-- Dialogue : scan -->
+<dialog id="scanDlg" aria-labelledby="scanTitle"><div class="dlg-in">
+  <div class="dlg-head"><h2 id="scanTitle">📡 Scanner une ville</h2><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
+  <form id="scanForm">
+    <label class="field" for="cityInput">Ville<small>Ex. : Lyon, Liège, Sherbrooke, Rabat, Thiès…</small></label>
+    <div class="row">
+      <input id="cityInput" name="city" required autocomplete="address-level2" placeholder="Nom de la ville" style="flex:3 1 200px">
+      <button class="btn btn-main" id="scanGo" type="submit" style="flex:1 1 120px">Scanner</button>
+    </div>
+  </form>
+  <p class="status-msg" id="scanStatus" role="status" aria-live="polite"></p>
+  <ul class="choices" id="choices"></ul>
+  <p class="countries">Pays pris en charge : France, Belgique, Suisse, Luxembourg, Canada, Maroc, Tunisie, Algérie, Sénégal, Cameroun.</p>
+</div></dialog>
+
+<!-- Dialogue : fiche commerce -->
+<dialog id="fiche" class="fiche" aria-labelledby="fName"><div class="dlg-in">
+  <div class="dlg-head">
+    <div style="min-width:0">
+      <span class="badge" id="fBadge"></span>
+      <h2 id="fName" style="margin-top:8px"></h2>
+      <p class="meta" id="fMeta"></p>
+    </div>
+    <button class="x" type="button" data-close aria-label="Fermer">✕</button>
+  </div>
+  <div class="fiche-grid">
+    <div>
+      <div class="phone"><iframe id="fFrame" title="Aperçu de la maquette" loading="lazy"></iframe></div>
+      <div class="ftools">
+        <button class="btn btn-main full" id="tCopy" type="button">🔗 Copier le lien</button>
+        <button class="btn btn-ghost btn-sm" id="tStyle" type="button">🎨 Autre style</button>
+        <button class="btn btn-ghost btn-sm" id="tPremium" type="button" aria-pressed="false">⭐ Premium</button>
+        <button class="btn btn-ghost btn-sm" id="tEdit" type="button">✏️ Modifier</button>
+        <button class="btn btn-ghost btn-sm" id="tFull" type="button">⛶ Plein écran</button>
+        <a class="btn btn-ghost btn-sm full" id="tGoogle" target="_blank" rel="noopener">🔎 Vérifier sur Google qu'il n'a pas de site</a>
+      </div>
+    </div>
+    <div style="min-width:0">
+      <div class="row">
+        <label class="field" style="margin:0">Statut<select id="fStatus"></select></label>
+        <label class="field" style="margin:0">Téléphone<a class="btn btn-ghost" id="fTel" style="justify-content:flex-start;overflow:hidden">—</a></label>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Scripts et devis" id="fTabs">
+        <button role="tab" type="button" data-tab="shop" aria-selected="true">🏪 En boutique</button>
+        <button role="tab" type="button" data-tab="insta" aria-selected="false">📱 DM Insta</button>
+        <button role="tab" type="button" data-tab="email" aria-selected="false">✉️ E-mail</button>
+        <button role="tab" type="button" data-tab="phone" aria-selected="false">📞 Téléphone</button>
+        <button role="tab" type="button" data-tab="obj" aria-selected="false">💬 Objections</button>
+        <button role="tab" type="button" data-tab="devis" aria-selected="false">🧾 Devis</button>
+      </div>
+      <div class="tabpanel" id="fPanel" role="tabpanel"></div>
+    </div>
+  </div>
+</div></dialog>
+
+<!-- Dialogue : ajout manuel -->
+<dialog id="addDlg" aria-labelledby="addTitle"><div class="dlg-in">
+  <div class="dlg-head"><h2 id="addTitle">＋ Ajouter un commerce</h2><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
+  <form id="addForm">
+    <label class="field">Nom du commerce *<input name="nom" required maxlength="80"></label>
+    <label class="field">Métier<select name="trade" id="addTrade"></select></label>
+    <label class="field">Adresse<input name="addr" maxlength="120" placeholder="12 rue des Lilas"></label>
+    <div class="row">
+      <label class="field">Ville<input name="city" maxlength="60"></label>
+      <label class="field">Téléphone<input name="phone" type="tel" maxlength="30"></label>
+    </div>
+    <label class="field">Horaires<small>Format OpenStreetMap, ex. : Mo-Fr 09:00-12:00,14:00-19:00; Sa 09:00-12:00</small><input name="hours" maxlength="160"></label>
+    <button class="btn btn-main" type="submit" style="width:100%">Ajouter et créer la maquette</button>
+  </form>
+</div></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="trades.js"></script>
+<script>
+(function () {
+'use strict';
+const VR = window.VR, esc = VR.esc, TR = VR.TRADES;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const COUNTRIES = { fr: 'France', be: 'Belgique', ch: 'Suisse', lu: 'Luxembourg', ca: 'Canada', ma: 'Maroc', tn: 'Tunisie', dz: 'Algérie', sn: 'Sénégal', cm: 'Cameroun' };
+const OVERPASS_SERVERS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+];
+const CACHE_MS = 3 * 24 * 3600 * 1000;
+const STATUSES = [
+  ['todo', 'À contacter'], ['contacted', 'Contacté'], ['interested', 'Intéressé'], ['signed', 'Signé'], ['no', 'Pas intéressé']
+];
+const STATUS_LABEL = Object.fromEntries(STATUSES);
+
+/* ---------- Stockage ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const statusMap = LS.get('vr_status', {});
+const siteMap = LS.get('vr_site', {});
+
+/* ---------- Utilitaires ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function fetchT(url, opts = {}, ms = 15000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); }
+  finally { clearTimeout(t); }
+}
+let toastT;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+    ta.remove(); return ok;
+  }
+}
+const fmtEur = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+const slug = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ville';
+
+/* ---------- Étoiles ---------- */
+(function stars() {
+  const c = $('#stars'), ctx = c.getContext('2d');
+  let w, h, list = [], shoot = null;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.min(450, Math.round(w * h / 2400));
+    list = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.25 + .2, p: Math.random() * 6.28, s: .4 + Math.random() * 1.6, v: Math.random() * .06 + .01, c: Math.random() < .15 ? '#ffe9a8' : (Math.random() < .3 ? '#bcd3ff' : '#ffffff') }));
+    if (reduceMotion) draw(0);
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+    for (const s of list) {
+      ctx.globalAlpha = reduceMotion ? .75 : .3 + .7 * Math.abs(Math.sin(s.p + t / 1000 * s.s));
+      ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+      if (!reduceMotion) { s.y += s.v; if (s.y > h) { s.y = 0; s.x = Math.random() * w; } }
+    }
+    if (!reduceMotion) {
+      if (!shoot && Math.random() < .004) shoot = { x: Math.random() * w * .8, y: Math.random() * h * .4, l: 0 };
+      if (shoot) {
+        shoot.l += 1;
+        const len = 90, k = shoot.l * 9;
+        const g = ctx.createLinearGradient(shoot.x + k, shoot.y + k * .45, shoot.x + k - len, shoot.y + (k - len) * .45);
+        g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.globalAlpha = Math.max(0, 1 - shoot.l / 50); ctx.strokeStyle = g; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(shoot.x + k, shoot.y + k * .45); ctx.lineTo(shoot.x + k - len, shoot.y + (k - len) * .45); ctx.stroke();
+        if (shoot.l > 50) shoot = null;
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function loop(t) { draw(t); requestAnimationFrame(loop); }
+  addEventListener('resize', resize);
+  resize();
+  if (!reduceMotion) requestAnimationFrame(loop);
+})();
+
+/* ---------- Galerie d'exemples ---------- */
+const SAMPLES = [
+  ['Le Fournil des Tilleuls', 'boulangerie', 'Lyon'], ['La Table de Margaux', 'restaurant', 'Nantes'],
+  ['Café Mistral', 'cafe', 'Marseille'], ['Le Comptoir Smash', 'fastfood', 'Lille'],
+  ['Atelier Mèche Rebelle', 'coiffeur', 'Bruxelles'], ['Institut Fleur de Sel', 'beaute', 'La Rochelle'],
+  ['Encre Nomade', 'tatoueur', 'Montréal'], ['Boucherie Vallat', 'boucherie', 'Toulouse'],
+  ['L’Épicerie du Coin Vert', 'epicerie', 'Genève'], ['Pétales & Pivoines', 'fleuriste', 'Bordeaux'],
+  ['Garage Moreno', 'garage', 'Casablanca'], ['Maison Indigo', 'vetements', 'Tunis'],
+  ['Menuiserie Dubreuil', 'artisan', 'Liège'], ['Studio Pulsation', 'fitness', 'Dakar'],
+  ['Hôtel des Deux Rives', 'hotel', 'Strasbourg'], ['Cabinet Benali', 'avocat', 'Alger'],
+  ['Lemaire Conseil', 'comptable', 'Luxembourg'], ['Agence Pierre & Toit', 'immobilier', 'Douala'],
+  ['Assurances Kerbrat', 'assurance', 'Brest']
+];
+function demoUrl(d) { return new URL('demo.html', location.href).href + '#' + VR.encodeSite(d); }
+(function gallery() {
+  const card = (s, i, dup) => {
+    const t = TR[s[1]];
+    const d = { n: s[0], t: s[1], c: s[2], a: (12 + i * 7) + ' rue du Marché', h: 'Mo-Fr 09:00-12:30,14:00-19:00; Sa 09:00-18:00; Su off', p: '01 02 03 04 05', s: i % 3 };
+    return `<a class="gcard" href="${esc(demoUrl(d))}" target="_blank" rel="noopener" ${dup ? 'aria-hidden="true" tabindex="-1"' : ''} style="--pc:${t.colors[0]};--sc:${t.colors[1]};--bgc:${t.colors[2]}">
+      <div class="mini"><div class="mt"><span>${esc(t.icon)} ${esc(s[0])}</span><span>Appeler</span></div>
+      <div class="mh"><b>${esc(s[0])}</b><small>${esc(t.slogan)}</small><i>${esc(t.cta)}</i></div>
+      <div class="mc">${t.services.map(x => `<div>${esc(x.t)}</div>`).join('')}</div><div class="ml"></div></div>
+      <div class="gcap"><b>${esc(s[0])}</b><span>${esc(t.label)} · ${esc(s[2])} · exemple fictif</span></div></a>`;
+  };
+  const html = SAMPLES.map((s, i) => card(s, i, false)).join('');
+  $('#track').innerHTML = html + (reduceMotion ? '' : SAMPLES.map((s, i) => card(s, i, true)).join(''));
+})();
+
+/* ---------- Navigation accueil / app ---------- */
+function showApp(on) {
+  $('#home').hidden = on; $('#app').hidden = !on;
+  window.scrollTo(0, 0);
+  if (on && map) setTimeout(() => map.invalidateSize(), 50);
+}
+$('#backHome').addEventListener('click', () => { showApp(false); updateResume(); });
+function updateResume() {
+  const last = LS.get('vr_last', null);
+  const b = $('#resume');
+  if (last && last.name) { b.textContent = '↺ Reprendre : ' + last.name; b.style.display = 'inline-flex'; }
+  else b.style.display = 'none';
+}
+$('#resume').addEventListener('click', () => {
+  const last = LS.get('vr_last', null);
+  if (last) startScan(last);
+});
+updateResume();
+
+/* ---------- Dialogues ---------- */
+$$('dialog').forEach(d => {
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+});
+function openDlg(d) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
+
+/* ---------- Géocodage (Nominatim → Photon → Overpass) ---------- */
+async function geoNominatim(q) {
+  const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({
+    q, format: 'jsonv2', addressdetails: '1', limit: '10', countrycodes: Object.keys(COUNTRIES).join(','), 'accept-language': 'fr'
+  });
+  const r = await fetchT(u, { headers: { Accept: 'application/json' } }, 12000);
+  if (!r.ok) throw new Error('Nominatim ' + r.status);
+  const j = await r.json();
+  return j.filter(e => e.osm_type === 'relation').map(e => {
+    const cc = (e.address && e.address.country_code || '').toLowerCase();
+    const bb = e.boundingbox ? e.boundingbox.map(Number) : null;
+    return { id: +e.osm_id, name: e.name || String(e.display_name).split(',')[0], detail: e.display_name, cc, bbox: bb ? [bb[0], bb[2], bb[1], bb[3]] : null };
+  });
+}
+async function geoPhoton(q) {
+  const u = 'https://photon.komoot.io/api/?' + new URLSearchParams({ q, limit: '12', lang: 'fr', osm_tag: 'boundary:administrative' });
+  const r = await fetchT(u, {}, 12000);
+  if (!r.ok) throw new Error('Photon ' + r.status);
+  const j = await r.json();
+  return (j.features || []).map(f => f.properties || {}).filter(p => p.osm_type === 'R' && COUNTRIES[(p.countrycode || '').toLowerCase()]).map(p => {
+    const ex = p.extent; // [minLon, maxLat, maxLon, minLat]
+    return { id: +p.osm_id, name: p.name, detail: [p.name, p.county, p.state, p.country].filter(Boolean).join(', '), cc: (p.countrycode || '').toLowerCase(), bbox: ex ? [ex[3], ex[0], ex[1], ex[2]] : null };
+  });
+}
+async function geoOverpass(q) {
+  const name = q.split(',')[0].trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const query = `[out:json][timeout:25];rel[boundary=administrative][name="${name}"];out tags bb;`;
+  const j = await overpass(query, () => {}, 1);
+  return (j.elements || []).filter(e => e.type === 'relation').sort((a, b) => Math.abs(8 - (+a.tags.admin_level || 0)) - Math.abs(8 - (+b.tags.admin_level || 0))).map(e => ({
+    id: e.id, name: e.tags.name, cc: '',
+    detail: [e.tags.name, e.tags['is_in'] || e.tags['is_in:country'], 'niveau administratif ' + (e.tags.admin_level || '?')].filter(Boolean).join(' · '),
+    bbox: e.bounds ? [e.bounds.minlat, e.bounds.minlon, e.bounds.maxlat, e.bounds.maxlon] : null
+  }));
+}
+async function geocode(q, say) {
+  const steps = [['Nominatim', geoNominatim], ['Photon', geoPhoton], ['Overpass', geoOverpass]];
+  for (const [label, fn] of steps) {
+    say(`Recherche de « ${q} » (${label})…`, true);
+    try {
+      const res = await fn(q);
+      const seen = new Set();
+      const uniq = res.filter(r => r.id && !seen.has(r.id) && seen.add(r.id));
+      if (uniq.length) return uniq;
+    } catch (e) { console.warn(label, e); }
+  }
+  return [];
+}
+
+/* ---------- Overpass (serveurs de secours + 3 essais) ---------- */
+async function overpass(query, say, maxAttempts = 3) {
+  const delays = [0, 4000, 9000];
+  let lastErr;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (attempt > 0) {
+      for (let s = delays[attempt] / 1000; s > 0; s--) { say(`Serveurs saturés — nouvel essai ${attempt + 1}/${maxAttempts} dans ${s} s…`, true); await sleep(1000); }
+    }
+    for (const srv of OVERPASS_SERVERS) {
+      try {
+        const r = await fetchT(srv, { method: 'POST', body: new URLSearchParams({ data: query }) }, 100000);
+        if (r.ok) {
+          const j = await r.json();
+          if (j && Array.isArray(j.elements)) {
+            if (!j.elements.length && j.remark && /error|timed out|out of memory/i.test(j.remark)) throw new Error(j.remark);
+            return j;
+          }
+        }
+        lastErr = new Error('HTTP ' + r.status);
+      } catch (e) { lastErr = e; }
+    }
+  }
+  throw lastErr || new Error('Overpass indisponible');
+}
+
+function buildQuery(relId) {
+  const area = 3600000000 + relId;
+  const f = '["name"][!"brand"][!"brand:wikidata"][!"website"][!"contact:website"][!"url"]';
+  const shops = 'bakery|pastry|confectionery|hairdresser|barber|beauty|cosmetics|massage|tattoo|piercing|butcher|convenience|greengrocer|deli|cheese|wine|alcohol|seafood|farm|health_food|florist|garden_centre|car_repair|tyres|motorcycle|clothes|shoes|boutique|fashion_accessories|bag';
+  return `[out:json][timeout:120][maxsize:200000000];
+area(id:${area})->.a;
+(
+  nwr["shop"~"^(${shops})$"]${f}(area.a);
+  nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food)$"]${f}(area.a);
+  nwr["craft"]${f}(area.a);
+  nwr["leisure"="fitness_centre"]${f}(area.a);
+  nwr["tourism"~"^(hotel|guest_house)$"]${f}(area.a);
+  nwr["office"~"^(lawyer|accountant|tax_advisor|estate_agent|insurance)$"]${f}(area.a);
+);
+out center tags;`;
+}
+
+function toItem(el, cityName) {
+  const t = el.tags || {};
+  if (!t.name || t.brand || t['brand:wikidata']) return null;
+  if (t.website || t['contact:website'] || t.url) return null;
+  const lat = el.lat != null ? el.lat : el.center && el.center.lat;
+  const lon = el.lon != null ? el.lon : el.center && el.center.lon;
+  const ig = t['contact:instagram'] || t.instagram || '';
+  const fb = t['contact:facebook'] || t.facebook || '';
+  return {
+    id: el.type[0] + el.id, name: t.name, trade: VR.tradeFromTags(t),
+    lat: lat != null ? +lat : null, lon: lon != null ? +lon : null,
+    addr: [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '),
+    postcode: t['addr:postcode'] || '', city: t['addr:city'] || cityName,
+    phone: t.phone || t['contact:phone'] || t['contact:mobile'] || '',
+    email: t.email || t['contact:email'] || '',
+    hours: t.opening_hours || '', ig, fb, cat: (ig || fb) ? 'social' : 'none'
+  };
+}
+
+/* ---------- Scan ---------- */
+const scanDlg = $('#scanDlg');
+$$('.js-scan').forEach(b => b.addEventListener('click', () => {
+  $('#choices').innerHTML = ''; setStatus('');
+  openDlg(scanDlg); setTimeout(() => $('#cityInput').focus(), 50);
+}));
+function setStatus(msg, busy, err) {
+  const el = $('#scanStatus');
+  el.classList.toggle('err', !!err);
+  el.innerHTML = (busy ? '<span class="spinner" aria-hidden="true"></span>' : '') + esc(msg);
+}
+let scanning = false;
+$('#scanForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (scanning) return;
+  const q = $('#cityInput').value.trim();
+  if (!q) return;
+  scanning = true; $('#scanGo').disabled = true; $('#choices').innerHTML = '';
+  try {
+    const res = await geocode(q, setStatus);
+    if (!res.length) { setStatus('Aucune ville trouvée. Vérifie l’orthographe ou ajoute le pays (ex. « Namur, Belgique »).', false, true); return; }
+    if (res.length === 1) { await startScan(res[0]); return; }
+    setStatus(`${res.length} résultats : choisis la bonne ville.`);
+    const ul = $('#choices');
+    res.slice(0, 10).forEach(r => {
+      const li = document.createElement('li');
+      li.innerHTML = `<button type="button"><b>${esc(r.name)}</b>${r.cc && COUNTRIES[r.cc] ? ' · ' + esc(COUNTRIES[r.cc]) : ''}<small>${esc(r.detail || '')}</small></button>`;
+      li.firstChild.addEventListener('click', () => startScan(r));
+      ul.appendChild(li);
+    });
+  } finally { scanning = false; $('#scanGo').disabled = false; }
+});
+
+let current = null; // {city, items}
+async function startScan(city) {
+  $('#choices').innerHTML = '';
+  if (!scanDlg.open) openDlg(scanDlg);
+  const key = 'vr_scan_' + city.id;
+  const cached = LS.get(key, null);
+  let items;
+  if (cached && Date.now() - cached.ts < CACHE_MS && Array.isArray(cached.items)) {
+    items = cached.items;
+    setStatus(`Résultat en cache (scanné ${new Date(cached.ts).toLocaleDateString('fr-FR')}).`);
+  } else {
+    setStatus(`Analyse des commerces de ${city.name}… (jusqu’à 1 minute pour une grande ville)`, true);
+    try {
+      const j = await overpass(buildQuery(city.id), setStatus);
+      const seen = new Set();
+      items = j.elements.map(el => toItem(el, city.name)).filter(it => it && !seen.has(it.id) && seen.add(it.id));
+      items.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      if (!LS.set(key, { ts: Date.now(), items })) console.warn('Cache plein : résultat non sauvegardé');
+    } catch (e) {
+      console.error(e);
+      setStatus('Les serveurs OpenStreetMap ne répondent pas pour le moment. Réessaie dans quelques minutes.', false, true);
+      return;
+    }
+  }
+  LS.set('vr_last', { id: city.id, name: city.name, cc: city.cc || '', bbox: city.bbox || null, detail: city.detail || '' });
+  current = { city, items };
+  scanDlg.close();
+  showApp(true);
+  renderApp();
+}
+
+/* ---------- Carte ---------- */
+let map = null, markerLayer = null;
+function ensureMap() {
+  if (map) return true;
+  if (typeof L === 'undefined') {
+    $('.mapbox').insertAdjacentHTML('beforeend', '<div class="map-note">La carte n’a pas pu se charger (connexion ?). La liste des prospects reste utilisable.</div>');
+    return false;
+  }
+  map = L.map('map', { preferCanvas: true, zoomControl: true, attributionControl: true });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagerie © Esri, Maxar, Earthstar Geographics'
+  }).addTo(map);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Noms © Esri | Données © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  }).addTo(map);
+  map.zoomControl.setPosition('bottomright');
+  markerLayer = L.layerGroup().addTo(map);
+  return true;
+}
+function drawMarkers(list, fit) {
+  if (!ensureMap()) return;
+  markerLayer.clearLayers();
+  const pts = [];
+  list.forEach(it => {
+    if (it.lat == null || it.lon == null) return;
+    const m = L.circleMarker([it.lat, it.lon], {
+      radius: 7, color: '#ffffff', weight: 1.5, fillOpacity: .95,
+      fillColor: it.cat === 'social' ? '#facc15' : '#3b82f6'
+    });
+    m.bindTooltip(esc(it.name) + ' · ' + esc(TR[it.trade].label), { direction: 'top' });
+    m.on('click', () => openFiche(it));
+    markerLayer.addLayer(m);
+    pts.push([it.lat, it.lon]);
+  });
+  if (fit) {
+    const bb = current.city.bbox;
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(.05), { maxZoom: 16 });
+    else if (bb) map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]]);
+    else map.setView([46.6, 2.4], 5);
+  }
+}
+
+/* ---------- Liste des prospects ---------- */
+const filters = { cat: 'all', trade: '', status: '', q: '' };
+let shown = 150;
+function manualFor(cityId) { return LS.get('vr_manual', []).filter(m => m.scan === cityId); }
+function allItems() { return current ? manualFor(current.city.id).concat(current.items) : []; }
+function filtered() {
+  const q = filters.q.trim().toLowerCase();
+  return allItems().filter(it =>
+    (filters.cat === 'all' || it.cat === filters.cat) &&
+    (!filters.trade || it.trade === filters.trade) &&
+    (!filters.status || (statusMap[it.id] || 'todo') === filters.status) &&
+    (!q || (it.name + ' ' + it.addr + ' ' + TR[it.trade].label).toLowerCase().includes(q)));
+}
+
+function animateCount(n) {
+  const el = $('#bigCount');
+  if (reduceMotion) { el.textContent = n.toLocaleString('fr-FR'); return; }
+  const t0 = performance.now(), dur = 1400;
+  (function step(t) {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(n * e).toLocaleString('fr-FR');
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+function renderApp() {
+  const items = allItems();
+  const c = current.city;
+  $('#appCity').innerHTML = esc(c.name) + (c.cc && COUNTRIES[c.cc] ? `<small>${esc(COUNTRIES[c.cc])}</small>` : '');
+  animateCount(items.length);
+  const none = items.filter(i => i.cat === 'none').length, soc = items.length - none;
+  const byTrade = {};
+  items.forEach(i => { byTrade[i.trade] = (byTrade[i.trade] || 0) + 1; });
+  const top = Object.entries(byTrade).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('#pills').innerHTML =
+    `<button class="pill" type="button" data-pf="none"><i class="dot-b"></i>${none} aucun site</button>` +
+    `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${soc} Insta/FB seulement</button>` +
+    top.map(([k, v]) => `<button class="pill" type="button" data-pt="${esc(k)}">${esc(TR[k].icon)} ${v} ${esc(TR[k].label.toLowerCase())}</button>`).join('');
+  // filtre métier
+  $('#tradeFilter').innerHTML = '<option value="">Tous les métiers</option>' +
+    Object.keys(TR).filter(k => byTrade[k]).sort((a, b) => TR[a].label.localeCompare(TR[b].label, 'fr'))
+      .map(k => `<option value="${k}">${esc(TR[k].icon + ' ' + TR[k].label)} (${byTrade[k]})</option>`).join('');
+  $('#tradeFilter').value = byTrade[filters.trade] ? filters.trade : (filters.trade = '');
+  shown = 150;
+  renderList(true);
+}
+
+function renderList(fit) {
+  const list = filtered();
+  const ul = $('#plist');
+  if (!current) return;
+  if (!list.length) {
+    ul.innerHTML = `<li class="empty">${allItems().length ? 'Aucun commerce ne correspond à ces filtres.' : 'Aucun commerce sans site trouvé ici. Essaie une ville voisine, ou ajoute un commerce à la main.'}</li>`;
+  } else {
+    ul.innerHTML = list.slice(0, shown).map(it => {
+      const st = statusMap[it.id] || 'todo';
+      return `<li class="pitem ${it.cat === 'social' ? 'social' : ''}" data-id="${esc(it.id)}">
+        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${esc(TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${it.cat === 'social' ? ' · Insta/FB' : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
+        <select class="st-${st}" aria-label="Statut de ${esc(it.name)}">${STATUSES.map(([k, l]) => `<option value="${k}"${k === st ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      </li>`;
+    }).join('');
+  }
+  $('#more').hidden = list.length <= shown;
+  const signed = allItems().filter(i => statusMap[i.id] === 'signed').length;
+  $('#listInfo').textContent = `${list.length} affiché${list.length > 1 ? 's' : ''} sur ${allItems().length}` + (signed ? ` · ${signed} signé${signed > 1 ? 's' : ''} 🎉` : '');
+  drawMarkers(list, fit);
+}
+
+function findItem(id) { return allItems().find(i => i.id === id); }
+$('#plist').addEventListener('click', e => {
+  const b = e.target.closest('.open'); if (!b) return;
+  const it = findItem(b.closest('.pitem').dataset.id); if (it) openFiche(it);
+});
+$('#plist').addEventListener('change', e => {
+  if (e.target.tagName !== 'SELECT') return;
+  const id = e.target.closest('.pitem').dataset.id;
+  setStatusFor(id, e.target.value);
+  e.target.className = 'st-' + e.target.value;
+});
+function setStatusFor(id, st) {
+  statusMap[id] = st; LS.set('vr_status', statusMap);
+  toast('Statut : ' + STATUS_LABEL[st]);
+}
+$$('.seg button').forEach(b => b.addEventListener('click', () => {
+  filters.cat = b.dataset.f;
+  $$('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  shown = 150; renderList(false);
+}));
+$('#pills').addEventListener('click', e => {
+  const p = e.target.closest('.pill'); if (!p) return;
+  if (p.dataset.pf) $(`.seg button[data-f="${p.dataset.pf}"]`).click();
+  if (p.dataset.pt) { filters.trade = p.dataset.pt; $('#tradeFilter').value = p.dataset.pt; shown = 150; renderList(false); }
+});
+$('#tradeFilter').addEventListener('change', e => { filters.trade = e.target.value; shown = 150; renderList(false); });
+$('#statusFilter').innerHTML = '<option value="">Tous les statuts</option>' + STATUSES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+$('#statusFilter').addEventListener('change', e => { filters.status = e.target.value; shown = 150; renderList(false); });
+let qT;
+$('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { filters.q = e.target.value; shown = 150; renderList(false); }, 180); });
+$('#more').addEventListener('click', () => { shown += 150; renderList(false); });
+
+/* ---------- Données de maquette ---------- */
+function siteData(it) {
+  const set = siteMap[it.id] || {};
+  const ed = LS.get('vr_x_' + it.id, null) || {};
+  const d = {
+    i: it.id, n: ed.n || it.name, t: it.trade, c: it.city || (current && current.city.name) || '',
+    a: ed.a != null ? ed.a : [it.addr, it.postcode].filter(Boolean).join(', '),
+    h: it.hours, p: ed.p != null ? ed.p : it.phone, s: set.s || 0
+  };
+  if (set.pr) d.pr = 1;
+  if (ed.x && Object.keys(ed.x).length) d.x = ed.x;
+  Object.keys(d).forEach(k => { if (d[k] === '' || d[k] == null) delete d[k]; });
+  return d;
+}
+
+/* ---------- Export CSV ---------- */
+function csvCell(v) {
+  v = String(v == null ? '' : v);
+  if (/^[=@\t\r]/.test(v) || /^[+\-](?![\d\s(])/.test(v)) v = "'" + v; // anti-injection tableur
+  return '"' + v.replace(/"/g, '""') + '"';
+}
+$('#csvBtn').addEventListener('click', () => {
+  const list = filtered();
+  if (!list.length) { toast('Rien à exporter'); return; }
+  const head = ['Nom', 'Métier', 'Présence en ligne', 'Adresse', 'Code postal', 'Ville', 'Téléphone', 'E-mail', 'Instagram', 'Facebook', 'Horaires', 'Statut', 'Lien maquette', 'Latitude', 'Longitude'];
+  const rows = list.map(it => [it.name, TR[it.trade].label, it.cat === 'social' ? 'Insta/Facebook seulement' : 'Aucun site', it.addr, it.postcode, it.city, it.phone, it.email, it.ig, it.fb, it.hours,
+    STATUS_LABEL[statusMap[it.id] || 'todo'], demoUrl(siteData(it)), it.lat == null ? '' : it.lat, it.lon == null ? '' : it.lon]);
+  const csv = '\ufeff' + [head].concat(rows).map(r => r.map(csvCell).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `prospects-${slug(current.city.name)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`${list.length} prospects exportés`);
+});
+
+/* ---------- Simulateur ---------- */
+function sim() {
+  const price = +$('#rPrice').value, c = +$('#rContacts').value, rate = +$('#rRate').value;
+  $('#oPrice').textContent = fmtEur(price);
+  $('#oContacts').textContent = c;
+  $('#oRate').textContent = rate + ' %';
+  const sitesMonth = c * 52 / 12 * rate / 100;
+  $('#money').textContent = fmtEur(sitesMonth * price);
+  $('#moneyDetail').textContent = `≈ ${sitesMonth.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} site${sitesMonth >= 2 ? 's' : ''} vendu${sitesMonth >= 2 ? 's' : ''} par mois (${Math.round(c * 52 / 12)} commerces contactés)`;
+}
+['#rPrice', '#rContacts', '#rRate'].forEach(s => $(s).addEventListener('input', sim));
+sim();
+
+/* ---------- Fiche commerce ---------- */
+const fiche = $('#fiche');
+let fItem = null, fTab = 'shop', frameMode = null, demoHtml = '';
+$('#fStatus').innerHTML = STATUSES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+
+async function detectFrameMode() {
+  if (frameMode) return frameMode;
+  try {
+    const r = await fetch('demo.html', { cache: 'no-store' });
+    const xfo = (r.headers.get('x-frame-options') || '').toLowerCase();
+    const csp = (r.headers.get('content-security-policy') || '').toLowerCase();
+    demoHtml = await r.text();
+    frameMode = (xfo.includes('deny') || /frame-ancestors\s+'none'/.test(csp)) ? 'srcdoc' : 'src';
+  } catch (e) { frameMode = 'src'; } // file:// ou hors-ligne : on tente l'iframe classique
+  return frameMode;
+}
+async function loadPreview() {
+  const d = siteData(fItem), frame = $('#fFrame');
+  const mode = await detectFrameMode();
+  if (mode === 'srcdoc' && demoHtml) {
+    const base = new URL('.', location.href).href;
+    const inject = `<base href="${esc(base)}"><script>window.SITE_DATA=${JSON.stringify(d).replace(/</g, '\\u003c')};<\/script>`;
+    frame.removeAttribute('src');
+    frame.srcdoc = demoHtml.replace(/<head[^>]*>/i, m => m + inject);
+  } else {
+    frame.removeAttribute('srcdoc');
+    frame.src = demoUrl(d);
+  }
+  $('#tPremium').setAttribute('aria-pressed', String(!!d.pr));
+  $('#tPremium').textContent = d.pr ? '⭐ Premium activé' : '⭐ Version premium';
+  $('#tStyle').textContent = '🎨 Style ' + ((d.s || 0) + 1) + '/3';
+}
+
+function openFiche(it) {
+  fItem = it;
+  const t = TR[it.trade];
+  $('#fBadge').className = 'badge' + (it.cat === 'social' ? ' y' : '');
+  $('#fBadge').textContent = it.cat === 'social' ? '● Insta/Facebook seulement' : '● Aucun site';
+  $('#fName').textContent = it.name;
+  $('#fMeta').textContent = [t.icon + ' ' + t.label, [it.addr, it.postcode, it.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  $('#fStatus').value = statusMap[it.id] || 'todo';
+  const tel = $('#fTel');
+  if (it.phone) { tel.textContent = '📞 ' + it.phone; tel.href = 'tel:' + it.phone.replace(/[^\d+]/g, ''); tel.removeAttribute('aria-disabled'); }
+  else { tel.textContent = 'Non renseigné'; tel.removeAttribute('href'); tel.setAttribute('aria-disabled', 'true'); }
+  $('#tGoogle').href = 'https://www.google.com/search?q=' + encodeURIComponent(`"${it.name}" ${it.city || ''} site`);
+  openDlg(fiche);
+  loadPreview();
+  selectTab(fTab);
+}
+$('#fStatus').addEventListener('change', e => { setStatusFor(fItem.id, e.target.value); renderList(false); });
+
+function saveSite(patch) {
+  siteMap[fItem.id] = Object.assign({}, siteMap[fItem.id] || {}, patch);
+  LS.set('vr_site', siteMap);
+  loadPreview(); renderPanel();
+}
+$('#tCopy').addEventListener('click', async () => { toast(await copyText(demoUrl(siteData(fItem))) ? 'Lien de la maquette copié ✓' : 'Copie impossible'); });
+$('#tStyle').addEventListener('click', () => saveSite({ s: (((siteMap[fItem.id] || {}).s || 0) + 1) % 3 }));
+$('#tPremium').addEventListener('click', () => saveSite({ pr: !((siteMap[fItem.id] || {}).pr) }));
+$('#tEdit').addEventListener('click', () => {
+  const u = new URL('demo.html', location.href); u.searchParams.set('edit', '1');
+  window.open(u.href + '#' + VR.encodeSite(siteData(fItem)), '_blank', 'noopener');
+  toast('Après modification, clique « Générer le lien » puis rouvre la fiche');
+});
+$('#tFull').addEventListener('click', () => {
+  const f = $('#fFrame');
+  if (f.requestFullscreen) f.requestFullscreen().catch(() => window.open(demoUrl(siteData(fItem)), '_blank', 'noopener'));
+  else window.open(demoUrl(siteData(fItem)), '_blank', 'noopener');
+});
+// Recharger les textes modifiés quand on revient sur l'onglet
+addEventListener('focus', () => { if (fiche.open && fItem) loadPreview(); });
+
+/* ---------- Scripts ---------- */
+function scripts(it) {
+  const n = it.name, c = it.city || 'votre ville', t = TR[it.trade];
+  const link = demoUrl(siteData(it));
+  const tl = t.label.toLowerCase();
+  const price = fmtEur(+$('#rPrice').value);
+  const stop = ($('#optStop') ? $('#optStop').checked : true);
+  return {
+    shop:
+`Bonjour ! Je m'appelle [Ton prénom], je crée des sites internet pour les commerces de ${c}.
+
+En passant devant ${n}, j'ai remarqué que vous n'aviez pas encore de site. Alors je me suis permis de vous en préparer un, pour vous montrer à quoi ça pourrait ressembler. Je vous le montre ? Ça prend 30 secondes.
+
+[Montrer la maquette sur ton téléphone]
+
+Tout est modifiable : les textes, les photos, les couleurs. L'idée, c'est que quand quelqu'un cherche « ${tl} ${c} » sur Google, il tombe sur vous, avec vos horaires, votre adresse et un bouton pour vous appeler.
+
+Je vous laisse le lien pour y jeter un œil tranquillement :
+${link}
+
+Je repasse en fin de semaine pour avoir votre avis, ça vous va ?`,
+    insta:
+`Bonjour ${n} 👋
+Je crée des sites internet pour les commerces de ${c}. J'aime beaucoup votre page, mais je n'ai pas trouvé de site à votre nom… alors je vous ai préparé une maquette, offerte et sans engagement :
+${link}
+Si elle vous plaît, je peux la mettre en ligne en quelques jours avec vos photos. On en parle ?`,
+    email:
+`Objet : Une maquette de site pour ${n}
+
+Bonjour,
+
+Je m'appelle [Ton prénom Nom], je crée des sites internet pour les commerces de ${c}.
+
+En cherchant ${n} en ligne, je n'ai pas trouvé de site internet. Pourtant, beaucoup de clients cherchent un ${tl} sur Google avant de se déplacer : horaires, adresse, numéro de téléphone.
+
+Je vous ai donc préparé une maquette, gratuitement et sans engagement :
+${link}
+
+Si elle vous plaît, je peux la mettre en ligne rapidement, avec vos photos et vos textes. Je suis disponible pour en parler 10 minutes, par téléphone ou directement chez vous.
+
+Bonne journée,
+[Ton prénom Nom]
+[Ton téléphone]
+[Ton SIRET / numéro d'entreprise]` + (stop ? `
+
+—
+Vous recevez ce message car votre établissement est référencé publiquement. Si vous ne souhaitez plus être contacté, répondez simplement « STOP » et je ne vous écrirai plus.` : ''),
+    phone:
+`— Bonjour, je suis bien chez ${n} ?
+— Je m'appelle [Ton prénom], je crée des sites internet pour les commerces de ${c}. Je vous dérange deux minutes ?
+
+[Si oui]
+— J'ai remarqué que vous n'aviez pas encore de site internet. Je vous en ai préparé une maquette, gratuite, pour que vous puissiez voir le résultat avant de décider quoi que ce soit.
+— Je peux vous l'envoyer par SMS ou par e-mail ? [Noter le numéro ou l'adresse]
+— Parfait. Je vous rappelle [jour] pour avoir votre avis, ça vous va ?
+
+[Si « pas le temps »]
+— Aucun souci ! Quel serait le meilleur moment pour vous rappeler ?
+
+[Si « pas intéressé »]
+— Je comprends tout à fait, merci de m'avoir écouté. Bonne journée !
+
+Lien à envoyer après l'appel :
+${link}`,
+    obj:
+`« C'est trop cher. »
+→ Le site coûte ${price}, une seule fois. Si un seul nouveau client par semaine vous trouve grâce à Google, il est remboursé en quelques semaines. Et je peux proposer un paiement en deux fois.
+
+« J'ai déjà Instagram / Facebook. »
+→ C'est parfait pour vos habitués ! Mais ceux qui ne vous connaissent pas encore cherchent sur Google : horaires, adresse, bouton « appeler ». Les deux se complètent, et je mets un lien vers votre page sur le site.
+
+« Mes clients me connaissent déjà. »
+→ Justement : le site sert à ceux qui ne vous connaissent pas encore. Nouveaux habitants, gens de passage, touristes.
+
+« Je n'ai pas le temps de m'en occuper. »
+→ Vous n'avez rien à faire : la maquette est déjà prête. Il me faut juste 10 minutes pour valider les textes et quelques photos.
+
+« Je vais réfléchir. »
+→ Bien sûr. Qu'est-ce qui vous fait hésiter ? [Écouter] Je vous laisse le lien, et je vous rappelle jeudi :
+${link}
+
+« Quelqu'un de ma famille peut me le faire. »
+→ Très bien ! S'il manque de temps, la maquette est prête, et je m'occupe aussi de l'hébergement et des mises à jour (horaires, fermetures, nouveautés).`
+  };
+}
+
+function selectTab(tab) {
+  fTab = tab;
+  $$('#fTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  renderPanel();
+}
+$('#fTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.tab); });
+
+function renderPanel() {
+  if (!fItem) return;
+  const p = $('#fPanel');
+  if (fTab === 'devis') {
+    const saved = LS.get('vr_devis_cfg', {});
+    p.innerHTML = `
+      <div class="row">
+        <label class="field">Prix du site (€)<input id="dPrice" type="number" min="0" step="10" value="${esc(saved.price || $('#rPrice').value)}"></label>
+        <label class="field">Maintenance (€ / mois)<input id="dMaint" type="number" min="0" step="1" value="${esc(saved.maint != null ? saved.maint : 20)}"></label>
+      </div>
+      <label class="field">Ton nom (émetteur)<input id="dName" maxlength="80" value="${esc(saved.name || '')}" placeholder="Prénom Nom"></label>
+      <label class="field">Ton adresse / e-mail<small>Facultatif, affiché sous ton nom</small><input id="dContact" maxlength="140" value="${esc(saved.contact || '')}"></label>
+      <button class="btn btn-main" id="dGo" type="button" style="width:100%">🧾 Ouvrir le devis imprimable</button>`;
+    $('#dGo').addEventListener('click', openDevis);
+    return;
+  }
+  const isEmail = fTab === 'email';
+  p.innerHTML = (isEmail ? `<label class="check"><input type="checkbox" id="optStop" checked> Ajouter la mention de désinscription « STOP »</label>` : '') +
+    `<label class="sr" for="scriptTxt">Script</label><textarea id="scriptTxt" readonly></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-main" id="copyScript" type="button">📋 Copier le texte</button>
+      ${isEmail && fItem.email ? `<a class="btn btn-ghost" id="mailto">✉️ Ouvrir ma messagerie</a>` : ''}
+    </div>`;
+  const ta = $('#scriptTxt');
+  const refresh = () => {
+    const txt = scripts(fItem)[fTab];
+    ta.value = txt;
+    const m = $('#mailto');
+    if (m) {
+      const lines = txt.split('\n');
+      const subject = lines[0].replace(/^Objet : /, '');
+      m.href = 'mailto:' + encodeURIComponent(fItem.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.slice(2).join('\n'));
+    }
+  };
+  if (isEmail) { const cb = $('#optStop'); cb.checked = LS.get('vr_stop', true); cb.addEventListener('change', () => { LS.set('vr_stop', cb.checked); refresh(); }); }
+  refresh();
+  $('#copyScript').addEventListener('click', async () => toast(await copyText(ta.value) ? 'Texte copié ✓' : 'Copie impossible'));
+}
+
+/* ---------- Devis ---------- */
+function openDevis() {
+  const price = Math.max(0, +$('#dPrice').value || 0), maint = Math.max(0, +$('#dMaint').value || 0);
+  const name = $('#dName').value.trim(), contact = $('#dContact').value.trim();
+  LS.set('vr_devis_cfg', { price, maint, name, contact });
+  const num = (LS.get('vr_devis_n', 0) || 0) + 1; LS.set('vr_devis_n', num);
+  const now = new Date();
+  const ref = `D-${now.getFullYear()}-${String(num).padStart(3, '0')}`;
+  const valid = new Date(now.getTime() + 30 * 864e5);
+  const fd = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const it = fItem, t = TR[it.trade];
+  const link = demoUrl(siteData(it));
+  const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Devis ${esc(ref)} — ${esc(it.name)}</title>
+<style>
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1b1b1f;margin:0;background:#eef0f4}
+.page{max-width:800px;margin:24px auto;background:#fff;padding:48px;box-shadow:0 10px 40px rgba(0,0,0,.08);border-radius:8px}
+h1{font-size:30px;margin:0;letter-spacing:-.01em}.muted{color:#666}
+.top{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.box{border:1px solid #ddd;border-radius:8px;padding:14px 16px;min-width:240px}
+.blank{display:inline-block;min-width:200px;border-bottom:1px dotted #999}
+table{width:100%;border-collapse:collapse;margin:24px 0}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e5e5e5;vertical-align:top}
+th{background:#f5f6f8;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tot td{font-weight:700;font-size:18px;border-bottom:0}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px}
+.sign div{border:1px solid #ddd;border-radius:8px;height:130px;padding:12px;font-size:14px}
+.bar{max-width:800px;margin:16px auto 0;display:flex;gap:10px;justify-content:flex-end;padding:0 12px}
+.bar button{min-height:44px;padding:0 20px;border-radius:99px;border:0;background:#111;color:#fff;font-weight:600;cursor:pointer;font-size:15px}
+small{font-size:12px}
+@media print{body{background:#fff}.page{box-shadow:none;margin:0;padding:24px}.bar{display:none}}
+@media (max-width:600px){.page{padding:22px}.sign{grid-template-columns:1fr}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">🖨️ Imprimer / PDF</button></div>
+<div class="page">
+  <div class="top">
+    <div><h1>Devis</h1><div class="muted">N° ${esc(ref)}<br>Date : ${esc(fd(now))}<br>Valable jusqu'au ${esc(fd(valid))}</div></div>
+    <div class="box"><b>Émetteur</b><br>${name ? esc(name) : '<span class="blank">&nbsp;</span>'}<br>${contact ? esc(contact) + '<br>' : ''}SIRET : <span class="blank">&nbsp;</span><br><small>Entrepreneur individuel (EI)</small></div>
+  </div>
+  <div class="box" style="margin-bottom:8px"><b>Client</b><br>${esc(it.name)}<br>${esc([it.addr, it.postcode, it.city].filter(Boolean).join(', '))}${it.phone ? '<br>Tél. : ' + esc(it.phone) : ''}</div>
+  <table>
+    <thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">Prix</th></tr></thead>
+    <tbody>
+      <tr><td><b>Création d'un site vitrine</b><br><small class="muted">Site une page adapté au mobile pour ${esc(t.label.toLowerCase())} : présentation, prestations, horaires, plan d'accès, bouton d'appel. Intégration des textes et photos fournis, mise en ligne.<br>Maquette : ${esc(link.length > 90 ? link.slice(0, 90) + '…' : link)}</small></td><td class="n">1</td><td class="n">${esc(fmtEur(price))}</td></tr>
+      ${maint ? `<tr><td><b>Maintenance et hébergement</b><br><small class="muted">Hébergement, mises à jour des horaires et petites modifications. Sans engagement, résiliable chaque mois.</small></td><td class="n">mensuel</td><td class="n">${esc(fmtEur(maint))} / mois</td></tr>` : ''}
+      <tr class="tot"><td>Total création</td><td></td><td class="n">${esc(fmtEur(price))}</td></tr>
+    </tbody>
+  </table>
+  <p><b>TVA non applicable, art. 293 B du CGI.</b></p>
+  <p><b>Conditions de paiement :</b> 50 % d'acompte à la signature du devis (${esc(fmtEur(price / 2))}), 50 % à la livraison du site (${esc(fmtEur(price - price / 2))}).${maint ? ' La maintenance est facturée mensuellement à partir de la mise en ligne.' : ''}</p>
+  <p class="muted"><small>Délai de réalisation indicatif : 7 à 15 jours après réception de l'acompte et des contenus. En cas de retard de paiement, des pénalités au taux légal et une indemnité forfaitaire pour frais de recouvrement de 40 € sont applicables (clients professionnels).</small></p>
+  <div class="sign"><div>Date et signature de l'émetteur</div><div>Bon pour accord<br><small class="muted">Date, signature et cachet du client, précédés de la mention « Bon pour accord »</small></div></div>
+</div></body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) { toast('Autorise les fenêtres pop-up pour ouvrir le devis'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* ---------- Ajout manuel ---------- */
+const addDlg = $('#addDlg');
+$('#addTrade').innerHTML = Object.keys(TR).sort((a, b) => TR[a].label.localeCompare(TR[b].label, 'fr')).map(k => `<option value="${k}">${esc(TR[k].icon + ' ' + TR[k].label)}</option>`).join('');
+$('#addBtn').addEventListener('click', () => {
+  const f = $('#addForm'); f.reset();
+  f.city.value = current ? current.city.name : '';
+  openDlg(addDlg); setTimeout(() => f.elements.nom.focus(), 50);
+});
+$('#addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  const name = f.elements.nom.value.trim(); if (!name || !current) return;
+  const it = {
+    id: 'm' + Date.now().toString(36), manual: true, scan: current.city.id,
+    name, trade: f.trade.value in TR ? f.trade.value : 'artisan',
+    addr: f.addr.value.trim(), postcode: '', city: f.city.value.trim() || current.city.name,
+    phone: f.phone.value.trim(), email: '', hours: f.hours.value.trim(), ig: '', fb: '', cat: 'none', lat: null, lon: null
+  };
+  const all = LS.get('vr_manual', []); all.unshift(it); LS.set('vr_manual', all);
+  addDlg.close();
+  renderApp();
+  openFiche(it);
+});
+
+})();
+</script>
+</body>
+</html>
