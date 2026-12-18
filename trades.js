@@ -326,5 +326,157 @@
     return String(tpl || '').replace(/\{n\}/g, d.n || 'notre maison').replace(/\{c\}/g, d.c || 'votre quartier');
   }
 
-  g.VR = { TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS };
+  /* ---------- Design propre à chaque métier ----------
+     layout : famille de mise en page ; fonts : [titres, texte] (Google Fonts) ;
+     slogans : 3 variantes ; extra : section spécifique au métier (titre + 4 éléments). */
+  const DESIGN = {
+    boulangerie: { layout: 'atelier', fonts: ['Young Serif', 'Nunito'],
+      slogans: ['Du pain chaud, pétri ici, chaque matin.', 'Le bon goût du pain, de l’aube jusqu’au soir.', 'La boulangerie du quartier, tout simplement.'],
+      extra: { t: 'Les incontournables', i: [['Baguette de tradition', 'Croûte dorée, mie alvéolée'], ['Pain au levain', 'Se garde plusieurs jours'], ['Croissant au beurre', 'Feuilleté le matin même'], ['Tarte du moment', 'Selon la saison']] } },
+    restaurant: { layout: 'menu', fonts: ['Playfair Display:wght@700', 'Lato'],
+      slogans: ['Une cuisine de saison, une table où l’on revient.', 'Le goût du fait maison, midi et soir.', 'Ici, on cuisine ce que le marché offre de meilleur.'],
+      extra: { t: 'Un aperçu de la carte', i: [['Entrée du marché', 'Légumes de saison et herbes fraîches'], ['Plat du jour', 'Cuisiné le matin, servi le midi'], ['Pièce du boucher', 'Garniture maison'], ['Dessert maison', 'La gourmandise du chef']] } },
+    cafe: { layout: 'menu', fonts: ['DM Serif Display', 'DM Sans'],
+      slogans: ['Le comptoir du quartier, du premier café au dernier verre.', 'Une pause, un sourire, un bon café.', 'Votre deuxième salon, en plein cœur du quartier.'],
+      extra: { t: 'Au comptoir', i: [['Espresso & cafés', 'Torréfaction artisanale'], ['Chocolat chaud maison', 'À l’ancienne'], ['Tartines & croques', 'Pain frais du quartier'], ['Planche à partager', 'Pour l’apéro en terrasse']] } },
+    fastfood: { layout: 'menu', fonts: ['Archivo Black', 'Archivo'],
+      slogans: ['Généreux, rapide, et préparé devant vous.', 'Faim de loup ? On s’occupe de tout.', 'Le bon plan du quartier pour bien manger vite.'],
+      extra: { t: 'Les best-sellers', i: [['Le classique', 'Pain brioché, sauce maison'], ['Le croustillant', 'Poulet pané minute'], ['Frites fraîches', 'Coupées sur place'], ['Menu étudiant', 'Plat + boisson']] } },
+    coiffeur: { layout: 'salon', fonts: ['Syne:wght@700', 'Manrope'],
+      slogans: ['La coupe qui vous ressemble, sans prise de tête.', 'Repartez avec le sourire… et la bonne coupe.', 'Vos cheveux entre des mains attentives.'],
+      extra: { t: 'Les prestations', i: [['Coupe femme', '1 h'], ['Coupe homme', '30 min'], ['Couleur', '1 h 30'], ['Balayage', '2 h']] } },
+    beaute: { layout: 'salon', fonts: ['Cormorant Garamond:wght@600', 'Jost'],
+      slogans: ['Une parenthèse de douceur, rien que pour vous.', 'Prenez le temps de prendre soin de vous.', 'La beauté au naturel, à deux pas de chez vous.'],
+      extra: { t: 'La carte des soins', i: [['Soin visage éclat', '1 h'], ['Manucure', '45 min'], ['Vernis semi-permanent', '1 h'], ['Épilation jambes', '30 min']] } },
+    tatoueur: { layout: 'salon', dark: true, fonts: ['Pirata One', 'Space Grotesk'],
+      slogans: ['Votre histoire, à l’encre, pour toujours.', 'Des pièces uniques, dessinées pour vous.', 'L’art sur la peau, avec soin et respect.'],
+      extra: { t: 'Comment ça se passe', i: [['Premier échange', 'On parle de votre idée'], ['Dessin', 'On l’ajuste ensemble'], ['Séance', 'Matériel stérile à usage unique'], ['Cicatrisation', 'Conseils et suivi offerts']] } },
+    boucherie: { layout: 'atelier', fonts: ['Alfa Slab One', 'Source Sans 3'],
+      slogans: ['De belles viandes, coupées devant vous.', 'Le savoir-faire du boucher, la confiance en plus.', 'Des produits choisis, des conseils sincères.'],
+      extra: { t: 'À l’étal cette semaine', i: [['Côte de bœuf maturée', 'À griller ou au four'], ['Volaille fermière', 'Élevée en plein air'], ['Saucisses maison', 'Recettes de l’atelier'], ['Plats cuisinés', 'Prêts à réchauffer']] } },
+    epicerie: { layout: 'atelier', fonts: ['Fraunces:wght@700', 'Work Sans'],
+      slogans: ['Tout ce qu’il faut, juste à côté de chez vous.', 'L’épicerie qui dépanne et qui régale.', 'Des produits frais et des trouvailles gourmandes.'],
+      extra: { t: 'Dans nos rayons', i: [['Fruits & légumes', 'De saison, arrivés frais'], ['Fromages & crèmerie', 'À la coupe'], ['Boissons', 'Pour toutes les occasions'], ['Saveurs du monde', 'Épices et spécialités']] } },
+    fleuriste: { layout: 'atelier', fonts: ['Italiana', 'Mulish'],
+      slogans: ['Des fleurs fraîches pour dire ce que les mots ne disent pas.', 'Chaque bouquet raconte une histoire.', 'La poésie des fleurs, composée pour vous.'],
+      extra: { t: 'Nos compositions', i: [['Bouquet de saison', 'Fleurs choisies chaque semaine'], ['Composition en coupe', 'Pour offrir ou décorer'], ['Plantes vertes', 'Faciles à vivre'], ['Deuil', 'Compositions livrées avec délicatesse']] } },
+    garage: { layout: 'workshop', dark: true, fonts: ['Oswald:wght@600', 'Roboto'],
+      slogans: ['Votre voiture entre de bonnes mains.', 'Un devis clair avant chaque intervention.', 'Le garage de confiance du quartier.'],
+      extra: { t: 'Ce qu’on vérifie pour vous', i: [['Niveaux & filtres', 'Huile, liquides, filtres'], ['Freinage', 'Plaquettes, disques, liquide'], ['Pneumatiques', 'Usure, pression, parallélisme'], ['Diagnostic', 'Lecture électronique des défauts']] } },
+    vetements: { layout: 'boutique', fonts: ['Bodoni Moda:wght@600', 'Inter Tight'],
+      slogans: ['Des pièces choisies, un style bien à vous.', 'La mode qu’on ne croise pas partout.', 'Des coups de cœur, toute l’année.'],
+      extra: { t: 'Le vestiaire', i: [['Le quotidien', 'Des basiques bien coupés'], ['Maille & manteaux', 'Pour les jours frais'], ['Accessoires', 'La touche qui change tout'], ['Idées cadeaux', 'Et cartes cadeaux']] } },
+    artisan: { layout: 'atelier', fonts: ['Zilla Slab:wght@600', 'IBM Plex Sans'],
+      slogans: ['Le savoir-faire local, du devis à la finition.', 'Du travail bien fait, près de chez vous.', 'Un artisan qui tient parole.'],
+      extra: { t: 'Nos domaines', i: [['Rénovation', 'Remise à neuf soignée'], ['Sur mesure', 'Conçu pour votre intérieur'], ['Réparation', 'Intervention rapide'], ['Conseil', 'Le bon choix de matériaux']] } },
+    fitness: { layout: 'energy', dark: true, fonts: ['Anton', 'Barlow'],
+      slogans: ['Bougez plus, sentez-vous mieux, à votre rythme.', 'Votre meilleure version commence ici.', 'Une salle où chacun a sa place.'],
+      extra: { t: 'La semaine type', i: [['Lundi', 'Renforcement full body'], ['Mercredi', 'Cardio training'], ['Vendredi', 'Mobilité & étirements'], ['Samedi', 'Circuit en groupe']] } },
+    hotel: { layout: 'stay', fonts: ['Cormorant:wght@600', 'Karla'],
+      slogans: ['Un séjour au calme, comme chez des amis.', 'Posez vos valises, on s’occupe du reste.', 'Le charme d’une adresse où l’on vous connaît.'],
+      extra: { t: 'Nos chambres', i: [['Chambre double', 'Grand lit, salle d’eau privée'], ['Chambre twin', 'Deux lits, idéale entre amis'], ['Chambre familiale', 'Jusqu’à 4 personnes'], ['Petit-déjeuner', 'Servi chaque matin']] } },
+    avocat: { layout: 'pro', fonts: ['Libre Caslon Text:wght@700', 'Source Sans 3'],
+      slogans: ['Vous défendre avec rigueur et vous expliquer avec clarté.', 'Un conseil juridique clair, humain et engagé.', 'Vos droits, défendus avec exigence.'],
+      extra: { t: 'Pourquoi nous choisir', i: [['Un premier rendez-vous', 'Pour faire le point sur votre situation'], ['Des honoraires clairs', 'Annoncés avant toute démarche'], ['Un interlocuteur unique', 'Qui connaît votre dossier'], ['Des nouvelles régulières', 'Vous savez toujours où en est l’affaire']] } },
+    comptable: { layout: 'pro', fonts: ['IBM Plex Serif:wght@600', 'IBM Plex Sans'],
+      slogans: ['Vos chiffres en ordre, votre esprit tranquille.', 'La comptabilité sans prise de tête.', 'Un expert proche de vous et de votre activité.'],
+      extra: { t: 'Notre engagement', i: [['Réponse sous 48 h', 'À toutes vos questions'], ['Outils en ligne', 'Simples et sécurisés'], ['Forfait clair', 'Sans mauvaise surprise'], ['Point régulier', 'Pour piloter votre activité']] } },
+    immobilier: { layout: 'pro', fonts: ['Sora:wght@600', 'Karla'],
+      slogans: ['Votre projet immobilier, entre des mains locales.', 'Vendre, acheter, louer : on connaît le quartier.', 'L’immobilier, avec quelqu’un qui vous écoute.'],
+      extra: { t: 'Notre méthode', i: [['Estimation rapide', 'Appuyée sur les ventes du secteur'], ['Visites qualifiées', 'Seulement des acheteurs sérieux'], ['Mise en valeur', 'Photos et annonces soignées'], ['Suivi complet', 'Jusqu’à la signature']] } },
+    assurance: { layout: 'pro', fonts: ['Plus Jakarta Sans:wght@800', 'Plus Jakarta Sans'],
+      slogans: ['Bien protégé, sans mauvaises surprises.', 'Une assurance expliquée simplement.', 'Un conseiller proche, quand vous en avez besoin.'],
+      extra: { t: 'Notre accompagnement', i: [['Comparaison', 'Plusieurs offres étudiées pour vous'], ['Devis rapide', 'Sous 24 à 48 h'], ['Sinistres', 'On vous accompagne pas à pas'], ['Proximité', 'Un conseiller qui vous connaît']] } }
+  };
+  Object.keys(DESIGN).forEach(k => Object.assign(TRADES[k], DESIGN[k]));
+
+  /* ---------- Précisions tirées des tags OSM ---------- */
+  const CUISINE = {
+    italian: 'Cuisine italienne', pizza: 'Pizzeria', french: 'Cuisine française', regional: 'Cuisine régionale', japanese: 'Cuisine japonaise',
+    sushi: 'Sushis', chinese: 'Cuisine chinoise', vietnamese: 'Cuisine vietnamienne', thai: 'Cuisine thaïe', asian: 'Cuisine asiatique',
+    indian: 'Cuisine indienne', lebanese: 'Cuisine libanaise', moroccan: 'Cuisine marocaine', tunisian: 'Cuisine tunisienne',
+    algerian: 'Cuisine algérienne', senegalese: 'Cuisine sénégalaise', african: 'Cuisine africaine', turkish: 'Cuisine turque',
+    greek: 'Cuisine grecque', spanish: 'Cuisine espagnole', portuguese: 'Cuisine portugaise', mexican: 'Cuisine mexicaine',
+    kebab: 'Kebab', burger: 'Burgers', sandwich: 'Sandwichs', crepe: 'Crêperie', seafood: 'Poissons & fruits de mer',
+    steak_house: 'Grillades', coffee_shop: 'Coffee shop', tea: 'Salon de thé', ice_cream: 'Glacier', bagel: 'Bagels', tacos: 'Tacos',
+    korean: 'Cuisine coréenne', couscous: 'Couscous', poke: 'Poké', vegan: 'Cuisine vegan', vegetarian: 'Cuisine végétarienne'
+  };
+  const SUB = {
+    'shop=barber': 'Barbier', 'shop=pastry': 'Pâtisserie', 'shop=confectionery': 'Confiserie', 'shop=cheese': 'Fromagerie',
+    'shop=wine': 'Cave à vins', 'shop=alcohol': 'Cave', 'shop=greengrocer': 'Primeur', 'shop=deli': 'Traiteur', 'shop=seafood': 'Poissonnerie',
+    'shop=health_food': 'Épicerie bio', 'shop=farm': 'Produits de la ferme', 'shop=shoes': 'Chaussures', 'shop=tyres': 'Pneumatiques',
+    'shop=motorcycle': 'Moto', 'shop=garden_centre': 'Jardinerie', 'shop=massage': 'Massages', 'shop=piercing': 'Piercing',
+    'beauty=nails': 'Onglerie', 'amenity=bar': 'Bar', 'amenity=pub': 'Pub', 'tourism=guest_house': 'Chambres d’hôtes',
+    'office=tax_advisor': 'Conseil fiscal', 'craft=carpenter': 'Menuiserie', 'craft=plumber': 'Plomberie', 'craft=electrician': 'Électricité',
+    'craft=painter': 'Peinture', 'craft=locksmith': 'Serrurerie', 'craft=tailor': 'Retouches & couture', 'craft=shoemaker': 'Cordonnerie',
+    'craft=photographer': 'Photographe', 'craft=roofer': 'Couverture', 'craft=tiler': 'Carrelage', 'craft=gardener': 'Paysagiste',
+    'craft=hvac': 'Chauffage & climatisation', 'craft=upholsterer': 'Tapisserie', 'craft=watchmaker': 'Horlogerie', 'craft=jeweller': 'Bijouterie'
+  };
+  function subLabel(tags) {
+    tags = tags || {};
+    if (tags.cuisine) {
+      const c = String(tags.cuisine).split(';')[0].trim().toLowerCase();
+      if (CUISINE[c]) return CUISINE[c];
+    }
+    for (const k of ['beauty', 'shop', 'amenity', 'tourism', 'office', 'craft']) {
+      if (tags[k] && SUB[k + '=' + tags[k]]) return SUB[k + '=' + tags[k]];
+    }
+    return '';
+  }
+  const FEATURES = {
+    ter: 'Terrasse', emp: 'À emporter', liv: 'Livraison', pmr: 'Accessible en fauteuil', wifi: 'Wi-Fi', cb: 'Carte bancaire',
+    veg: 'Options végétariennes', vgn: 'Options vegan', hal: 'Halal', clim: 'Climatisé', resa: 'Sur réservation', bio: 'Bio'
+  };
+  function featuresFromTags(t) {
+    t = t || {};
+    const yes = v => /^(yes|only|designated)$/.test(String(v || ''));
+    const f = [];
+    if (yes(t.outdoor_seating)) f.push('ter');
+    if (yes(t.takeaway)) f.push('emp');
+    if (yes(t.delivery)) f.push('liv');
+    if (yes(t.wheelchair)) f.push('pmr');
+    if (/^(wlan|yes|wifi)$/.test(t.internet_access || '')) f.push('wifi');
+    if (yes(t['payment:cards']) || yes(t['payment:credit_cards']) || yes(t['payment:debit_cards'])) f.push('cb');
+    if (yes(t['diet:vegetarian'])) f.push('veg');
+    if (yes(t['diet:vegan'])) f.push('vgn');
+    if (yes(t['diet:halal'])) f.push('hal');
+    if (yes(t.air_conditioning)) f.push('clim');
+    if (/^(yes|required|recommended|only)$/.test(t.reservation || '')) f.push('resa');
+    if (yes(t.organic)) f.push('bio');
+    return f;
+  }
+
+  /* ---------- Variation propre à chaque commerce ---------- */
+  function hashStr(s) {
+    let h = 2166136261;
+    for (const ch of String(s || '')) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  /** Variante 0/1/2 : choisie par le bouton « Autre style », sinon déduite du nom. */
+  function variantOf(d) {
+    if (d && d.s != null && [0, 1, 2].includes(+d.s)) return +d.s;
+    return hashStr(d && d.n) % 3;
+  }
+  function hexToHsl(hex) {
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g2 = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), l = (mx + mn) / 2;
+    let h = 0, s = 0;
+    if (mx !== mn) {
+      const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g2 - b) / d + (g2 < b ? 6 : 0) : mx === g2 ? (b - r) / d + 2 : (r - g2) / d + 4; h *= 60;
+    }
+    return [h, s * 100, l * 100];
+  }
+  function hsl(h, s, l) { return `hsl(${(((h % 360) + 360) % 360).toFixed(1)} ${Math.max(0, Math.min(100, s)).toFixed(1)}% ${Math.max(0, Math.min(100, l)).toFixed(1)}%)`; }
+  /** Palette [principale, accent, fond] légèrement décalée selon la variante. */
+  function paletteFor(trade, v) {
+    const [p, a, bg] = trade.colors;
+    if (!v) return [p, a, bg];
+    const sh = v === 1 ? 16 : -16;
+    const P = hexToHsl(p), A = hexToHsl(a), B = hexToHsl(bg);
+    return [hsl(P[0] + sh, P[1], P[2] + (v === 1 ? 4 : -3)), hsl(A[0] - sh, A[1], A[2]), hsl(B[0] + sh, B[1], B[2] + (v === 2 ? -1.5 : 0))];
+  }
+
+  g.VR = { TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
+    subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

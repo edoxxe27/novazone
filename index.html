@@ -170,7 +170,7 @@ select{cursor:pointer}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);cursor:pointer;min-height:32px;font-family:var(--fb)}
 .pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.dot-b{background:var(--blue)}.dot-y{background:var(--yellow)}
+.dot-b{background:var(--blue)}.dot-y{background:var(--yellow)}.dot-g{background:#94a3b8}
 .map-note{position:absolute;z-index:500;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted)}
 .leaflet-container{font-family:var(--fb)}
 .leaflet-tooltip{font-weight:600}
@@ -186,6 +186,7 @@ select{cursor:pointer}
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pitem{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 10px 10px 12px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-left:4px solid var(--blue)}
 .pitem.social{border-left-color:var(--yellow)}
+.pitem.probable{border-left-color:#94a3b8;opacity:.75}
 .pitem .open{all:unset;cursor:pointer;display:block;min-height:44px;min-width:0;border-radius:8px}
 .pitem .open:focus-visible{outline:3px solid var(--yellow)}
 .pitem b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -227,6 +228,10 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .check input{width:22px;height:22px;min-height:0;accent-color:var(--yellow)}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:rgba(79,140,255,.2);color:#bcd3ff}
 .badge.y{background:rgba(250,204,21,.18);color:var(--yellow)}
+.badge.g{background:rgba(148,163,184,.2);color:#cbd5e1}
+.verif{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
+.verif p{margin:0 0 8px;font-size:.92rem}
+.verif .row>*{flex:0 1 auto}
 
 .toast{position:fixed;z-index:2000;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--night);font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.25s ease;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -311,7 +316,8 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
             <p>Les seuils et taux changent : vérifie-les sur le site officiel de l'URSSAF ou auprès de ta CCI. En Belgique, en Suisse, au Canada, au Maghreb ou en Afrique de l'Ouest, les règles sont différentes : renseigne-toi auprès des organismes locaux. Ceci n'est pas un conseil juridique ou fiscal.</p></div></details>
           <details><summary>Les données sont-elles fiables ?</summary><div class="a">
             <p>Les données viennent d'<b>OpenStreetMap</b>, une carte collaborative. Elles sont souvent excellentes, mais un commerce peut avoir fermé, changé de nom, ou avoir un site qui n'a pas été renseigné sur la carte.</p>
-            <p>Avant de contacter quelqu'un, utilise le bouton <b>« Vérifier sur Google »</b> de la fiche. Et si tu trouves une erreur, tu peux toi-même corriger OpenStreetMap : tout le monde en profite.</p></div></details>
+            <p>Pour ne garder que les commerces vraiment sans site, VitrineRadar écarte aussi les chaînes, toute trace de site sur la carte, les adresses e-mail à leur propre nom de domaine, puis teste automatiquement les noms de domaine les plus probables (par exemple <i>nom-du-commerce.fr</i>). Les commerces écartés restent visibles dans l'onglet « Écartés ».</p>
+            <p>Aucune vérification automatique n'est parfaite : avant de contacter quelqu'un, utilise le bouton <b>« Vérifier sur Google »</b> de la fiche. Et si tu trouves une erreur, tu peux toi-même corriger OpenStreetMap : tout le monde en profite.</p></div></details>
           <details><summary>Ai-je le droit de prospecter par e-mail ?</summary><div class="a">
             <p>En France, la prospection par e-mail <b>entre professionnels</b> est autorisée sans accord préalable si le message concerne l'activité de la personne (un site pour son commerce, par exemple). Tu dois toujours : te présenter clairement, expliquer pourquoi tu écris, et proposer un moyen simple de ne plus être contacté (réponse « STOP »). Respecte immédiatement les demandes de désinscription.</p>
             <p>N'achète pas de fichiers d'adresses, n'écris pas en masse, et ne relance pas sans fin. Au Canada, la loi anti-pourriel est plus stricte (consentement exprès ou tacite) ; en Belgique et en Suisse, les règles sont proches mais pas identiques. En cas de doute, privilégie la visite en boutique ou le téléphone. Ceci n'est pas un conseil juridique.</p></div></details>
@@ -336,7 +342,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
       <div id="map" role="region" aria-label="Carte des commerces sans site"></div>
       <div class="counter" aria-live="polite">
         <div class="big" id="bigCount">0</div>
-        <div class="lbl">commerces sans site trouvés</div>
+        <div class="lbl">commerces sans aucun site trouvés</div>
         <div class="pills" id="pills"></div>
       </div>
     </div>
@@ -344,9 +350,10 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
     <aside class="panel" aria-labelledby="ptitle">
       <h3 id="ptitle">Tes prospects</h3>
       <div class="seg" role="group" aria-label="Filtrer par présence en ligne">
-        <button type="button" data-f="all" aria-pressed="true">Tous</button>
-        <button type="button" data-f="none" aria-pressed="false">Aucun site</button>
-        <button type="button" data-f="social" aria-pressed="false">Insta/FB</button>
+        <button type="button" data-f="none" aria-pressed="true">Aucun site</button>
+        <button type="button" data-f="social" aria-pressed="false">Réseaux</button>
+        <button type="button" data-f="probable" aria-pressed="false">Écartés</button>
+        <button type="button" data-f="all" aria-pressed="false">Tous</button>
       </div>
       <div class="tools">
         <label class="sr" for="tradeFilter">Métier</label>
@@ -358,6 +365,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
         <button class="btn btn-ghost btn-sm" id="csvBtn" type="button">⬇ Export CSV</button>
         <button class="btn btn-blue btn-sm" id="addBtn" type="button">＋ Ajouter</button>
       </div>
+      <p class="list-info" id="verifyInfo" hidden></p>
       <p class="list-info" id="listInfo" aria-live="polite"></p>
       <ul class="plist" id="plist"></ul>
       <button class="btn btn-ghost more" id="more" type="button" hidden>Afficher plus</button>
@@ -432,6 +440,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
         <label class="field" style="margin:0">Statut<select id="fStatus"></select></label>
         <label class="field" style="margin:0">Téléphone<a class="btn btn-ghost" id="fTel" style="justify-content:flex-start;overflow:hidden">—</a></label>
       </div>
+      <div class="verif" id="fVerif" aria-live="polite"></div>
       <div class="tabs" role="tablist" aria-label="Scripts et devis" id="fTabs">
         <button role="tab" type="button" data-tab="shop" aria-selected="true">🏪 En boutique</button>
         <button role="tab" type="button" data-tab="insta" aria-selected="false">📱 DM Insta</button>
@@ -702,23 +711,125 @@ area(id:${area})->.a;
 out center tags;`;
 }
 
+/* Messageries grand public : une adresse chez elles ne prouve pas l'existence d'un site */
+const WEBMAIL = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|aol|gmx|orange|wanadoo|free|sfr|neuf|laposte|bbox|numericable|club-internet|voila|skynet|proximus|telenet|bluewin|hispeed|sunrise|videotron|sympatico|bell|menara|topnet|gnet|planet|yandex|mail|protonmail|proton|pm|tutanota|zoho|web|t-online|libero|aliceadsl|cegetel|tele2|noos|caramail|ovh)\./i;
+function ownDomain(email) {
+  const m = String(email || '').toLowerCase().match(/@([a-z0-9.-]+\.[a-z]{2,})\s*$/);
+  return m && !WEBMAIL.test(m[1]) ? m[1] : '';
+}
 function toItem(el, cityName) {
   const t = el.tags || {};
-  if (!t.name || t.brand || t['brand:wikidata']) return null;
-  if (t.website || t['contact:website'] || t.url) return null;
+  if (!t.name) return null;
+  const keys = Object.keys(t);
+  // Chaînes et établissements connus : écartés
+  if (keys.some(k => /^brand(:|$)/.test(k) || /(^|:)wikidata$/.test(k))) return null;
+  // Toute trace de site (website, contact:website, url, website:fr, menu:url…) : écarté
+  if (keys.some(k => /(^|:)(website|url)(:|$)/.test(k))) return null;
   const lat = el.lat != null ? el.lat : el.center && el.center.lat;
   const lon = el.lon != null ? el.lon : el.center && el.center.lon;
   const ig = t['contact:instagram'] || t.instagram || '';
   const fb = t['contact:facebook'] || t.facebook || '';
+  const other = ['tiktok', 'youtube', 'twitter', 'linkedin', 'tripadvisor', 'pinterest', 'snapchat', 'whatsapp'].map(n => t['contact:' + n] || t[n]).find(Boolean) || '';
+  const email = t.email || t['contact:email'] || '';
+  const dom = ownDomain(email);
   return {
     id: el.type[0] + el.id, name: t.name, trade: VR.tradeFromTags(t),
     lat: lat != null ? +lat : null, lon: lon != null ? +lon : null,
     addr: [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '),
     postcode: t['addr:postcode'] || '', city: t['addr:city'] || cityName,
     phone: t.phone || t['contact:phone'] || t['contact:mobile'] || '',
-    email: t.email || t['contact:email'] || '',
-    hours: t.opening_hours || '', ig, fb, cat: (ig || fb) ? 'social' : 'none'
+    email, hours: t.opening_hours || '', ig, fb, other,
+    sub: VR.subLabel(t), feats: VR.featuresFromTags(t),
+    site: dom, cat: dom ? 'probable' : ((ig || fb || other) ? 'social' : 'none')
   };
+}
+
+/* ---------- Présence en ligne : catégorie finale ---------- */
+const dnsCache = LS.get('vr_dns', {});       // id -> {ts, hit, n}
+const presence = LS.get('vr_presence', {});  // id -> 'site' | 'nosite' (choix manuel)
+function baseCat(it) { return (it.ig || it.fb || it.other) ? 'social' : 'none'; }
+function catOf(it) {
+  const o = presence[it.id];
+  if (o === 'site') return 'probable';
+  if (o === 'nosite') return baseCat(it);
+  if (it.cat === 'probable' || (dnsCache[it.id] && dnsCache[it.id].hit)) return 'probable';
+  return it.cat;
+}
+function siteOf(it) {
+  if (presence[it.id] === 'site') return 'signalé par toi';
+  return it.site || (dnsCache[it.id] && dnsCache[it.id].hit) || '';
+}
+const CAT_LABEL = { none: 'Aucun site', social: 'Réseaux sociaux seulement', probable: 'Site probable' };
+
+/* ---------- Vérification des noms de domaine (DNS public) ---------- */
+const STOPW = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'en', 'sarl', 'sas', 'sasu', 'eurl', 'sa', 'snc', 'ets', 'etablissements', 'the', 'and']);
+const normTxt = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').trim();
+function domainCandidates(it) {
+  const all = normTxt(it.name).split(' ').filter(Boolean);
+  const words = all.filter(w => !STOPW.has(w));
+  if (!words.length) return [];
+  const city = normTxt(it.city).replace(/ /g, '');
+  const cc = (current && current.city.cc) || 'fr';
+  const tlds = [...new Set([COUNTRIES[cc] ? cc : 'fr', 'com'])];
+  const j = words.join(''), h = words.join('-');
+  const bases = new Set();
+  if (words.length >= 2) { bases.add(j); bases.add(h); bases.add(all.join('')); }
+  if (city) { bases.add(j + city); bases.add(h + '-' + city); }
+  return [...bases].filter(b => b.length >= 6 && b.length <= 63).flatMap(b => tlds.map(t => b + '.' + t));
+}
+async function resolves(domain) {
+  const urls = ['https://dns.google/resolve?type=A&name=', 'https://cloudflare-dns.com/dns-query?type=A&name='];
+  for (const u of urls) {
+    try {
+      const r = await fetchT(u + encodeURIComponent(domain), { headers: { Accept: 'application/dns-json' } }, 8000);
+      if (!r.ok) continue;
+      const j = await r.json();
+      return j.Status === 0 && Array.isArray(j.Answer) && j.Answer.length > 0;
+    } catch (e) { /* on essaie le résolveur suivant */ }
+  }
+  return null; // inconnu (hors-ligne)
+}
+let verifyRun = 0, verifying = false;
+function setVerify(msg) { $('#verifyInfo').textContent = msg; $('#verifyInfo').hidden = !msg; }
+async function verifyAll() {
+  const run = ++verifyRun;
+  const fresh = id => dnsCache[id] && Date.now() - dnsCache[id].ts < 30 * 864e5;
+  const todo = allItems().filter(it => it.cat !== 'probable' && !presence[it.id] && !fresh(it.id));
+  const total = todo.length;
+  if (!total) { setVerify(''); return; }
+  let done = 0, found = 0, sinceSave = 0, failed = 0;
+  verifying = true;
+  const say = () => setVerify(`🔎 Recherche de sites cachés : ${done}/${total} vérifiés · ${found} écarté${found > 1 ? 's' : ''}`);
+  say();
+  const worker = async () => {
+    while (todo.length && run === verifyRun) {
+      const it = todo.shift();
+      const cands = domainCandidates(it);
+      let hit = null, unknown = false;
+      for (const d of cands) {
+        const r = await resolves(d);
+        if (r === null) { unknown = true; continue; }
+        if (r) { hit = d; break; }
+      }
+      if (hit || !unknown) dnsCache[it.id] = { ts: Date.now(), hit, n: cands.length };
+      else failed++;
+      done++; sinceSave++;
+      if (run !== verifyRun) return;
+      say();
+      if (hit) { found++; renderCounts(); renderList(false); }
+      if (fiche.open && fItem && fItem.id === it.id) renderVerif();
+      if (sinceSave >= 15) { sinceSave = 0; LS.set('vr_dns', dnsCache); }
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  if (run !== verifyRun) return;
+  verifying = false;
+  LS.set('vr_dns', dnsCache);
+  setVerify(failed
+    ? `⚠️ ${failed} commerce${failed > 1 ? 's' : ''} n’${failed > 1 ? 'ont' : 'a'} pas pu être vérifié${failed > 1 ? 's' : ''} (service de vérification injoignable). Relance le scan plus tard ou vérifie sur Google.`
+    : `✓ Vérification terminée : ${found} commerce${found > 1 ? 's' : ''} avec un site probable écarté${found > 1 ? 's' : ''}.`);
+  if (fiche.open && fItem) renderVerif();
+  renderCounts(); renderList(false);
 }
 
 /* ---------- Scan ---------- */
@@ -758,7 +869,7 @@ let current = null; // {city, items}
 async function startScan(city) {
   $('#choices').innerHTML = '';
   if (!scanDlg.open) openDlg(scanDlg);
-  const key = 'vr_scan_' + city.id;
+  const key = 'vr_scan2_' + city.id;
   const cached = LS.get(key, null);
   let items;
   if (cached && Date.now() - cached.ts < CACHE_MS && Array.isArray(cached.items)) {
@@ -783,6 +894,7 @@ async function startScan(city) {
   scanDlg.close();
   showApp(true);
   renderApp();
+  verifyAll();
 }
 
 /* ---------- Carte ---------- */
@@ -812,7 +924,7 @@ function drawMarkers(list, fit) {
     if (it.lat == null || it.lon == null) return;
     const m = L.circleMarker([it.lat, it.lon], {
       radius: 7, color: '#ffffff', weight: 1.5, fillOpacity: .95,
-      fillColor: it.cat === 'social' ? '#facc15' : '#3b82f6'
+      fillColor: { none: '#3b82f6', social: '#facc15', probable: '#94a3b8' }[catOf(it)]
     });
     m.bindTooltip(esc(it.name) + ' · ' + esc(TR[it.trade].label), { direction: 'top' });
     m.on('click', () => openFiche(it));
@@ -828,43 +940,60 @@ function drawMarkers(list, fit) {
 }
 
 /* ---------- Liste des prospects ---------- */
-const filters = { cat: 'all', trade: '', status: '', q: '' };
+const filters = { cat: 'none', trade: '', status: '', q: '' };
 let shown = 150;
 function manualFor(cityId) { return LS.get('vr_manual', []).filter(m => m.scan === cityId); }
 function allItems() { return current ? manualFor(current.city.id).concat(current.items) : []; }
 function filtered() {
   const q = filters.q.trim().toLowerCase();
   return allItems().filter(it =>
-    (filters.cat === 'all' || it.cat === filters.cat) &&
+    (filters.cat === 'all' || catOf(it) === filters.cat) &&
     (!filters.trade || it.trade === filters.trade) &&
     (!filters.status || (statusMap[it.id] || 'todo') === filters.status) &&
     (!q || (it.name + ' ' + it.addr + ' ' + TR[it.trade].label).toLowerCase().includes(q)));
 }
 
+let countAnim = 0;
 function animateCount(n) {
-  const el = $('#bigCount');
+  const el = $('#bigCount'), run = ++countAnim;
   if (reduceMotion) { el.textContent = n.toLocaleString('fr-FR'); return; }
   const t0 = performance.now(), dur = 1400;
   (function step(t) {
+    if (run !== countAnim) return; // un nouveau chiffre a remplacé celui-ci
     const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
     el.textContent = Math.round(n * e).toLocaleString('fr-FR');
     if (p < 1) requestAnimationFrame(step);
   })(t0);
 }
 
+let lastCount = -1;
+function renderCounts() {
+  const items = allItems();
+  const n = { none: 0, social: 0, probable: 0 };
+  const byTrade = {};
+  items.forEach(i => {
+    const c = catOf(i); n[c]++;
+    if (c === 'none') byTrade[i.trade] = (byTrade[i.trade] || 0) + 1;
+  });
+  if (n.none !== lastCount) {
+    if (lastCount < 0) animateCount(n.none); else { countAnim++; $('#bigCount').textContent = n.none.toLocaleString('fr-FR'); }
+    lastCount = n.none;
+  }
+  const top = Object.entries(byTrade).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('#pills').innerHTML =
+    `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${n.social} avec réseaux sociaux seulement</button>` +
+    `<button class="pill" type="button" data-pf="probable"><i class="dot-g"></i>${n.probable} site probable, écartés</button>` +
+    top.map(([k, v]) => `<button class="pill" type="button" data-pt="${esc(k)}">${esc(TR[k].icon)} ${v} ${esc(TR[k].label.toLowerCase())}</button>`).join('');
+}
+
 function renderApp() {
   const items = allItems();
   const c = current.city;
   $('#appCity').innerHTML = esc(c.name) + (c.cc && COUNTRIES[c.cc] ? `<small>${esc(COUNTRIES[c.cc])}</small>` : '');
-  animateCount(items.length);
-  const none = items.filter(i => i.cat === 'none').length, soc = items.length - none;
+  lastCount = -1;
+  renderCounts();
   const byTrade = {};
   items.forEach(i => { byTrade[i.trade] = (byTrade[i.trade] || 0) + 1; });
-  const top = Object.entries(byTrade).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  $('#pills').innerHTML =
-    `<button class="pill" type="button" data-pf="none"><i class="dot-b"></i>${none} aucun site</button>` +
-    `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${soc} Insta/FB seulement</button>` +
-    top.map(([k, v]) => `<button class="pill" type="button" data-pt="${esc(k)}">${esc(TR[k].icon)} ${v} ${esc(TR[k].label.toLowerCase())}</button>`).join('');
   // filtre métier
   $('#tradeFilter').innerHTML = '<option value="">Tous les métiers</option>' +
     Object.keys(TR).filter(k => byTrade[k]).sort((a, b) => TR[a].label.localeCompare(TR[b].label, 'fr'))
@@ -879,12 +1008,13 @@ function renderList(fit) {
   const ul = $('#plist');
   if (!current) return;
   if (!list.length) {
-    ul.innerHTML = `<li class="empty">${allItems().length ? 'Aucun commerce ne correspond à ces filtres.' : 'Aucun commerce sans site trouvé ici. Essaie une ville voisine, ou ajoute un commerce à la main.'}</li>`;
+    ul.innerHTML = `<li class="empty">${allItems().length ? (filters.cat === 'none' && !filters.trade && !filters.q && !filters.status ? 'Aucun commerce sans aucun site ici : regarde l’onglet « Réseaux », ou essaie une ville voisine.' : 'Aucun commerce ne correspond à ces filtres.') : 'Aucun commerce sans site trouvé ici. Essaie une ville voisine, ou ajoute un commerce à la main.'}</li>`;
   } else {
     ul.innerHTML = list.slice(0, shown).map(it => {
       const st = statusMap[it.id] || 'todo';
-      return `<li class="pitem ${it.cat === 'social' ? 'social' : ''}" data-id="${esc(it.id)}">
-        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${esc(TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${it.cat === 'social' ? ' · Insta/FB' : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
+      const c = catOf(it);
+      return `<li class="pitem ${c}" data-id="${esc(it.id)}">
+        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
         <select class="st-${st}" aria-label="Statut de ${esc(it.name)}">${STATUSES.map(([k, l]) => `<option value="${k}"${k === st ? ' selected' : ''}>${l}</option>`).join('')}</select>
       </li>`;
     }).join('');
@@ -934,8 +1064,10 @@ function siteData(it) {
   const d = {
     i: it.id, n: ed.n || it.name, t: it.trade, c: it.city || (current && current.city.name) || '',
     a: ed.a != null ? ed.a : [it.addr, it.postcode].filter(Boolean).join(', '),
-    h: it.hours, p: ed.p != null ? ed.p : it.phone, s: set.s || 0
+    h: it.hours, p: ed.p != null ? ed.p : it.phone, k: it.sub
   };
+  if (set.s != null) d.s = set.s;
+  if (it.feats && it.feats.length) d.f = it.feats;
   if (set.pr) d.pr = 1;
   if (ed.x && Object.keys(ed.x).length) d.x = ed.x;
   Object.keys(d).forEach(k => { if (d[k] === '' || d[k] == null) delete d[k]; });
@@ -951,8 +1083,8 @@ function csvCell(v) {
 $('#csvBtn').addEventListener('click', () => {
   const list = filtered();
   if (!list.length) { toast('Rien à exporter'); return; }
-  const head = ['Nom', 'Métier', 'Présence en ligne', 'Adresse', 'Code postal', 'Ville', 'Téléphone', 'E-mail', 'Instagram', 'Facebook', 'Horaires', 'Statut', 'Lien maquette', 'Latitude', 'Longitude'];
-  const rows = list.map(it => [it.name, TR[it.trade].label, it.cat === 'social' ? 'Insta/Facebook seulement' : 'Aucun site', it.addr, it.postcode, it.city, it.phone, it.email, it.ig, it.fb, it.hours,
+  const head = ['Nom', 'Métier', 'Précision', 'Présence en ligne', 'Site détecté', 'Domaines vérifiés', 'Adresse', 'Code postal', 'Ville', 'Téléphone', 'E-mail', 'Instagram', 'Facebook', 'Horaires', 'Statut', 'Lien maquette', 'Latitude', 'Longitude'];
+  const rows = list.map(it => [it.name, TR[it.trade].label, it.sub || '', CAT_LABEL[catOf(it)], siteOf(it), dnsCache[it.id] ? dnsCache[it.id].n : '', it.addr, it.postcode, it.city, it.phone, it.email, it.ig, it.fb, it.hours,
     STATUS_LABEL[statusMap[it.id] || 'todo'], demoUrl(siteData(it)), it.lat == null ? '' : it.lat, it.lon == null ? '' : it.lon]);
   const csv = '\ufeff' + [head].concat(rows).map(r => r.map(csvCell).join(';')).join('\r\n');
   const a = document.createElement('a');
@@ -1012,10 +1144,9 @@ async function loadPreview() {
 function openFiche(it) {
   fItem = it;
   const t = TR[it.trade];
-  $('#fBadge').className = 'badge' + (it.cat === 'social' ? ' y' : '');
-  $('#fBadge').textContent = it.cat === 'social' ? '● Insta/Facebook seulement' : '● Aucun site';
+  renderVerif();
   $('#fName').textContent = it.name;
-  $('#fMeta').textContent = [t.icon + ' ' + t.label, [it.addr, it.postcode, it.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  $('#fMeta').textContent = [t.icon + ' ' + (it.sub || t.label), [it.addr, it.postcode, it.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
   $('#fStatus').value = statusMap[it.id] || 'todo';
   const tel = $('#fTel');
   if (it.phone) { tel.textContent = '📞 ' + it.phone; tel.href = 'tel:' + it.phone.replace(/[^\d+]/g, ''); tel.removeAttribute('aria-disabled'); }
@@ -1025,6 +1156,28 @@ function openFiche(it) {
   loadPreview();
   selectTab(fTab);
 }
+function renderVerif() {
+  const it = fItem, c = catOf(it), d = dnsCache[it.id];
+  $('#fBadge').className = 'badge' + (c === 'social' ? ' y' : c === 'probable' ? ' g' : '');
+  $('#fBadge').textContent = '● ' + CAT_LABEL[c];
+  let txt;
+  if (c === 'probable') txt = `⚠️ Ce commerce a probablement déjà un site (${siteOf(it)}). Vérifie avant de le démarcher.`;
+  else if (presence[it.id] === 'nosite') txt = '✓ Tu as confirmé qu’il n’a pas de site.';
+  else if (d) txt = `✓ Aucun site sur OpenStreetMap, et aucun des ${d.n} noms de domaine probables n’existe.`;
+  else if (verifying) txt = '⏳ Vérification des noms de domaine en cours…';
+  else txt = 'Pas encore vérifié automatiquement : contrôle sur Google avant de le démarcher.';
+  if (c === 'social') txt += ' Il a une page sur les réseaux sociaux, mais pas de site.';
+  $('#fVerif').innerHTML = `<p>${esc(txt)}</p><div class="row">
+    ${c !== 'probable' ? '<button class="btn btn-ghost btn-sm" type="button" data-pres="site">J’ai trouvé un site</button>' : '<button class="btn btn-ghost btn-sm" type="button" data-pres="nosite">En fait, il n’a pas de site</button>'}
+    ${presence[it.id] ? '<button class="btn btn-ghost btn-sm" type="button" data-pres="">Annuler mon choix</button>' : ''}</div>`;
+}
+$('#fVerif').addEventListener('click', e => {
+  const b = e.target.closest('[data-pres]'); if (!b || !fItem) return;
+  if (b.dataset.pres) presence[fItem.id] = b.dataset.pres; else delete presence[fItem.id];
+  LS.set('vr_presence', presence);
+  renderVerif(); renderCounts(); renderList(false);
+  toast(b.dataset.pres === 'site' ? 'Commerce écarté de tes prospects' : 'Mis à jour');
+});
 $('#fStatus').addEventListener('change', e => { setStatusFor(fItem.id, e.target.value); renderList(false); });
 
 function saveSite(patch) {
@@ -1254,12 +1407,13 @@ $('#addForm').addEventListener('submit', e => {
     id: 'm' + Date.now().toString(36), manual: true, scan: current.city.id,
     name, trade: f.trade.value in TR ? f.trade.value : 'artisan',
     addr: f.addr.value.trim(), postcode: '', city: f.city.value.trim() || current.city.name,
-    phone: f.phone.value.trim(), email: '', hours: f.hours.value.trim(), ig: '', fb: '', cat: 'none', lat: null, lon: null
+    phone: f.phone.value.trim(), email: '', hours: f.hours.value.trim(), ig: '', fb: '', other: '', sub: '', feats: [], site: '', cat: 'none', lat: null, lon: null
   };
   const all = LS.get('vr_manual', []); all.unshift(it); LS.set('vr_manual', all);
   addDlg.close();
   renderApp();
   openFiche(it);
+  verifyAll();
 });
 
 })();
