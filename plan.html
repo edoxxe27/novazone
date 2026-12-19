@@ -21,7 +21,7 @@ a{color:#9cc1ff}
 :focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .wrap{max-width:860px;margin:0 auto;padding:0 18px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px}
-.logo{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:800;font-size:1.2rem;color:var(--ink);text-decoration:none}
+.logo{display:flex;align-items:center;gap:10px;min-height:44px;font-family:var(--fh);font-weight:800;font-size:1.2rem;color:var(--ink);text-decoration:none}
 .logo i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9cc6ff,var(--blue2) 60%,#0b2a6b);box-shadow:0 0 16px rgba(79,140,255,.6)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 20px;border-radius:999px;border:1px solid transparent;font:600 1rem/1 var(--fb);cursor:pointer;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.06)}
 .btn:hover{background:rgba(255,255,255,.12)}
@@ -99,7 +99,7 @@ const ROAD = [
 function render() {
   const plan = LS.get('vr_plan', null), main = $('#main');
   if (!plan || !plan.prenom) {
-    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 6 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>`;
+    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>`;
     return;
   }
   const P = VR.planCalc(plan), status = LS.get('vr_status', {}), vals = Object.values(status);
