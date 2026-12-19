@@ -548,7 +548,7 @@
   ];
   // Informations légales affichées sur legal.html : à compléter (une valeur vide s'affiche « à compléter »).
   const LEGAL = {
-    editeur: 'Edoxxe',          // Prénom Nom (ou raison sociale)
+    editeur: 'Rayan Samnani (Edoxxe)',          // Prénom Nom (ou raison sociale)
     statut: 'Entrepreneur individuel (micro-entreprise)',
     siret: 'en cours d’immatriculation',
     adresse: '5 boulevard Charles Gallet, 42120 Le Coteau, France',          // adresse de domiciliation
