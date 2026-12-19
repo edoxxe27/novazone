@@ -477,6 +477,67 @@
     return [hsl(P[0] + sh, P[1], P[2] + (v === 1 ? 4 : -3)), hsl(A[0] - sh, A[1], A[2]), hsl(B[0] + sh, B[1], B[2] + (v === 2 ? -1.5 : 0))];
   }
 
-  g.VR = { TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
+
+  /* Vraies photos libres de droits (Unsplash, licence gratuite) — 6 par métier */
+  const PHOTOS = {
+    boulangerie: ['1627308595181-fa2b6f5f04e9', '1627308593341-d886acdc06a2', '1775201667588-dba5403ea1a1', '1788240239606-850e0a7edd65', '1656237464012-7e22a14401ad', '1649675602217-416a4fafcecb'],
+    restaurant: ['1414235077428-338989a2e8c0', '1593270797842-4b8e6cecd2b2', '1778694276945-a3ee92331709', '1551632436-cbf8dd35adfa', '1590846406792-0adc7f938f1d', '1560053608-13721e0d69e8'],
+    cafe: ['1778142375628-73010ebde16a', '1770739538932-433941c1267e', '1522126039546-182129aa0b93', '1572231086568-6984943e6629', '1453614512568-c4024d13c247', '1521017432531-fbd92d768814'],
+    fastfood: ['1766589220952-206ab9818977', '1596956470007-2bf6095e7e16', '1610970878459-a0e464d7592b', '1766589221281-661e1398e721', '1550547660-d9450f859349', '1499028344343-cd173ffc68a9'],
+    coiffeur: ['1599351431202-1e0f0137899a', '1574015974293-817f0ebebb74', '1634449571010-02389ed0f9b0', '1562322140-8baeececf3df', '1521590832167-7bcbfaa6381f', '1503951914875-452162b0f3f1'],
+    beaute: ['1531299204812-e6d44d9a185c', '1506003094589-53954a26283f', '1519823551278-64ac92734fb1', '1598556146869-aeb261893c35', '1544717304-a2db4a7b16ee', '1786359410265-86e20d5da810'],
+    tatoueur: ['1595747644932-abb68f85f419', '1501084817091-a4f3d1d19e07', '1597852075234-fd721ac361d3', '1687704487660-8f4bdf39f75a', '1565058379802-bbe93b2f703a', '1760877611905-0f885a3ce551'],
+    boucherie: ['1598902507944-679c1f6d4081', '1602470521007-20293bd1fd31', '1786812594035-d9ff77d0ecb2', '1584873069262-427e437b8eb4', '1602491944253-2dabc01a424f', '1584048603508-4b31894439a9'],
+    epicerie: ['1526152505827-d2f3b5b4a52a', '1506617420156-8e4536971650', '1601600576337-c1d8a0d1373c', '1511019075502-c3734f9a7cff', '1617545146511-7b27e863c892', '1723135723594-471b5f5cc233'],
+    fleuriste: ['1639696194673-67b86204b885', '1558861122-40aa75d3a841', '1619954428481-32c125ae19f8', '1487070183336-b863922373d4', '1600104197373-c07cc35e4f61', '1615488913817-095134dfeb54'],
+    garage: ['1632733711679-529326f6db12', '1487754180451-c456f719a1fc', '1727893119356-1702fe921cf9', '1486262715619-67b85e0b08d3', '1498887960847-2a5e46312788', '1645445522156-9ac06bc7a767'],
+    vetements: ['1441984904996-e0b6ba687e04', '1583316174775-bd6dc0e9f298', '1596484552993-aec4311d3381', '1525562723836-dca67a71d5f1', '1718985342099-7325610c3af1', '1445205170230-053b83016050'],
+    artisan: ['1779031242515-205111711b23', '1553051021-9f94520a6cad', '1761544775659-aaa6fa2e5b3d', '1786480390442-ae9ce7db4c7e', '1597960194599-22929afc25b1', '1759523146335-0069847ceb16'],
+    fitness: ['1758957646695-ec8bce3df462', '1765728617805-b9f22d64e5b3', '1599121118834-14b8ab00020c', '1597076545399-91a3ff0e71b3', '1670004810567-f4328dcc983e', '1593079831268-3381b0db4a77'],
+    hotel: ['1667125095636-dce94dcbdd96', '1790419683322-b08a7050c424', '1603122747359-ec6e6bd89c7c', '1557122764-dc9f8447fafb', '1759264244726-adde4e4318fc', '1759264244746-140bbbc54e1b'],
+    avocat: ['1450101499163-c8848c66ca85', '1505664194779-8beaceb93744', '1423592707957-3b212afa6733', '1758518731462-d091b0b4ed0d', '1497366754035-f200968a6e72', '1505664063603-28e48ca204eb'],
+    comptable: ['1787532378729-fe4241197405', '1713947503588-8ff8196dc4a3', '1664382951020-41874ae61a44', '1706169582307-8ae586631e8a', '1790127905113-03d0929f5efe', '1511376868136-742c0de8c9a8'],
+    immobilier: ['1600210491892-03d54c0aaf87', '1613545325278-f24b0cae1224', '1507089947368-19c1da9775ae', '1502005229762-cf1b2da7c5d6', '1638885930125-85350348d266', '1564078516393-cf04bd966897'],
+    assurance: ['1606836591695-4d58a73eba1e', '1600427652630-f97cc4db10cd', '1541746972996-4e0b0f43e02a', '1568992688065-536aad8a12f6', '1681949101473-9aea8b928a55', '1758691737568-a1572060ce5a']
+  };
+  const photoUrl = (id, w) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w || 1600}&q=75`;
+
+  /* Avis d'exemple par métier (affichés comme exemples, jamais comme de vrais avis) */
+  const REVIEWS = {
+    boulangerie: ['Le pain au levain est incroyable, la croûte craque comme il faut. On fait le détour exprès.', 'Viennoiseries pur beurre, accueil souriant même à 7h du matin. Notre boulangerie de quartier !', 'La meilleure baguette du coin, toujours bien cuite. Les tartes du week-end sont un régal.', 'Produits faits maison, ça se sent. Mention spéciale pour les croissants.'],
+    restaurant: ['Une cuisine de saison soignée, des assiettes magnifiques et un service aux petits soins.', 'Soirée parfaite : cadre chaleureux, plats généreux, desserts mémorables. On reviendra.', 'Produits frais, cuisson parfaite, carte des vins bien pensée. Une très belle adresse.', 'Accueil attentionné et rapport qualité-prix remarquable pour le midi.'],
+    cafe: ['Le meilleur café de la ville, et les pâtisseries maison sont à tomber.', 'Endroit cosy, parfait pour travailler ou se poser. Le latte est excellent.', 'Barista passionné, ambiance douce, on s’y sent comme à la maison.', 'Brunch généreux et vraiment bon. Réservez le dimanche !'],
+    fastfood: ['Burgers ultra généreux, pain moelleux, frites maison croustillantes. Top !', 'Rapide, bon et pas cher. La sauce maison fait toute la différence.', 'Produits frais et service efficace, même à l’heure de pointe.', 'Mon adresse préférée pour un repas sur le pouce, jamais déçu.'],
+    coiffeur: ['Coupe impeccable et vrais conseils, je ressors à chaque fois ravie.', 'Équipe à l’écoute, ambiance détendue, résultat au-delà de mes attentes.', 'Enfin un salon qui maîtrise la couleur ! Mon balayage est parfait.', 'Ponctuel, précis, de bon conseil. Je recommande les yeux fermés.'],
+    beaute: ['Un vrai moment de détente, soin du visage exceptionnel. Peau éclatante pendant des jours.', 'Cadre apaisant, praticienne aux mains de fée. Je ne vais plus ailleurs.', 'Accueil chaleureux, produits de qualité, résultat visible dès la première séance.', 'Massage parfait, hygiène irréprochable, on se sent bichonnée.'],
+    tatoueur: ['Artiste talentueux qui a su sublimer mon idée. Trait propre, cicatrisation parfaite.', 'Studio d’une propreté impeccable, conseils précis, ambiance très pro.', 'Mon troisième tatouage ici, toujours aussi bluffant. Merci pour la patience.', 'À l’écoute, rassurant pour un premier tatouage, résultat magnifique.'],
+    boucherie: ['Viande d’exception et conseils de cuisson précieux. Le boucher connaît son métier.', 'Les colis du week-end sont parfaits pour les grandes tablées. Qualité au rendez-vous.', 'Accueil familial, produits de la région, on sent la passion.', 'Sa côte de bœuf maturée est une merveille. Adresse incontournable.'],
+    epicerie: ['Une sélection de produits fins introuvables ailleurs, et toujours de bons conseils.', 'Petite épicerie pleine de trésors, accueil adorable. Parfait pour les cadeaux.', 'Produits locaux de qualité, fruits et légumes vraiment frais.', 'On y trouve tout, avec le sourire en prime. Indispensable dans le quartier.'],
+    fleuriste: ['Des bouquets d’une élégance rare, composés avec beaucoup de goût.', 'Fleurs fraîches qui tiennent longtemps, conseils avisés. Une artiste !', 'Elle a réalisé les fleurs de notre mariage : sublime, tout le monde en parle encore.', 'Accueil charmant, livraison ponctuelle, compositions toujours originales.'],
+    garage: ['Diagnostic honnête, prix annoncé respecté, voiture prête à l’heure.', 'Enfin un garagiste de confiance ! Travail soigné et explications claires.', 'Réactif et efficace, ils m’ont dépanné le jour même.', 'Bon rapport qualité-prix, équipe sympathique et compétente.'],
+    vetements: ['Une sélection pointue et de très bons conseils, je trouve toujours la pièce parfaite.', 'Boutique superbe, pièces de qualité, accueil très attentionné.', 'Des marques qu’on ne voit pas ailleurs et des retouches offertes. Top.', 'Conseils sincères, sans pression. Ma boutique préférée de la ville.'],
+    artisan: ['Travail d’une grande qualité, délais respectés, chantier laissé propre.', 'Artisan sérieux et de bon conseil, le résultat est superbe.', 'Devis clair, aucune mauvaise surprise. Je referai appel à lui sans hésiter.', 'Un vrai savoir-faire, et beaucoup d’écoute sur nos envies.'],
+    fitness: ['Salle propre, coachs motivants, ambiance au top. J’ai enfin trouvé ma salle.', 'Matériel récent et bien entretenu, cours collectifs variés.', 'Suivi personnalisé efficace : résultats visibles en quelques semaines.', 'Horaires larges et esprit familial, on s’y sent bien.'],
+    hotel: ['Chambre magnifique, literie parfaite, petit-déjeuner délicieux. Séjour inoubliable.', 'Accueil aux petits soins et décoration raffinée. Une adresse à garder précieusement.', 'Calme absolu, emplacement idéal, personnel d’une grande gentillesse.', 'Tout était parfait, du check-in au départ. On reviendra.'],
+    avocat: ['Maître à l’écoute, explications claires et grande réactivité. Dossier gagné.', 'Professionnalisme et humanité dans une période difficile. Merci.', 'Honoraires transparents, stratégie efficace. Je recommande vivement.', 'Disponible, rigoureux et rassurant tout au long de la procédure.'],
+    comptable: ['Cabinet réactif et pédagogue, ma comptabilité n’est plus une source de stress.', 'De vrais conseils pour développer mon activité, pas seulement des chiffres.', 'Toujours disponible et précis. Un partenaire précieux pour mon entreprise.', 'Création de société accompagnée de A à Z, parfait.'],
+    immobilier: ['Vente réalisée en un temps record, au juste prix. Agence très professionnelle.', 'Suivi impeccable et vraie connaissance du quartier. Merci pour tout.', 'Ils ont trouvé l’appartement de nos rêves. Écoute et réactivité.', 'Estimation juste, conseils honnêtes, communication parfaite.'],
+    assurance: ['Conseiller à l’écoute qui a trouvé la meilleure formule pour ma famille.', 'Sinistre pris en charge rapidement, sans paperasse inutile.', 'Des économies réelles sur mes contrats et un vrai suivi.', 'Disponible et clair, enfin un assureur qui explique.']
+  };
+  const REVIEW_NAMES = ['Camille R.', 'Julien M.', 'Sophie L.', 'Karim B.', 'Nadia T.', 'Thomas D.', 'Léa F.', 'Mehdi A.', 'Claire V.', 'Antoine G.', 'Inès K.', 'Paul H.', 'Sarah N.', 'Youssef E.'];
+
+  /* Photo du commerce d’après OSM (image / wikimedia_commons), seulement en https */
+  function photoFromTags(t) {
+    const c = String(t.wikimedia_commons || t.image || '').trim();
+    const m = /^(?:File:|https:\/\/commons\.wikimedia\.org\/wiki\/File:)(.+)$/i.exec(c);
+    if (m) {
+      let f = m[1];
+      try { f = decodeURIComponent(f); } catch (e) { /* nom déjà décodé */ }
+      return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=1600';
+    }
+    return /^https:\/\/[^\s"'<>]+\.(jpe?g|png|webp)(\?[^\s"'<>]*)?$/i.test(c) ? c : '';
+  }
+
+  g.VR = { PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

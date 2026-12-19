@@ -739,7 +739,7 @@ function toItem(el, cityName) {
     postcode: t['addr:postcode'] || '', city: t['addr:city'] || cityName,
     phone: t.phone || t['contact:phone'] || t['contact:mobile'] || '',
     email, hours: t.opening_hours || '', ig, fb, other,
-    sub: VR.subLabel(t), feats: VR.featuresFromTags(t),
+    sub: VR.subLabel(t), feats: VR.featuresFromTags(t), photo: VR.photoFromTags(t),
     site: dom, cat: dom ? 'probable' : ((ig || fb || other) ? 'social' : 'none')
   };
 }
@@ -869,7 +869,7 @@ let current = null; // {city, items}
 async function startScan(city) {
   $('#choices').innerHTML = '';
   if (!scanDlg.open) openDlg(scanDlg);
-  const key = 'vr_scan2_' + city.id;
+  const key = 'vr_scan3_' + city.id;
   const cached = LS.get(key, null);
   let items;
   if (cached && Date.now() - cached.ts < CACHE_MS && Array.isArray(cached.items)) {
@@ -1069,6 +1069,9 @@ function siteData(it) {
   if (set.s != null) d.s = set.s;
   if (it.feats && it.feats.length) d.f = it.feats;
   if (set.pr) d.pr = 1;
+  const ph = ed.ph || it.photo;
+  if (ph) d.ph = ph;
+  if (it.lat != null && it.lon != null) d.ll = [+it.lat.toFixed(5), +it.lon.toFixed(5)];
   if (ed.x && Object.keys(ed.x).length) d.x = ed.x;
   Object.keys(d).forEach(k => { if (d[k] === '' || d[k] == null) delete d[k]; });
   return d;
