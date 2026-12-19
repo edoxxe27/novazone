@@ -1141,7 +1141,8 @@ async function loadPreview() {
   }
   $('#tPremium').setAttribute('aria-pressed', String(!!d.pr));
   $('#tPremium').textContent = d.pr ? '⭐ Premium activé' : '⭐ Version premium';
-  $('#tStyle').textContent = '🎨 Style ' + ((d.s || 0) + 1) + '/3';
+  const sv = VR.variantOf(d);
+  $('#tStyle').textContent = '🎨 Style ' + (sv + 1) + '/3 · ' + ['Cinéma', 'Galerie', 'Éditorial'][sv];
 }
 
 function openFiche(it) {
@@ -1189,7 +1190,7 @@ function saveSite(patch) {
   loadPreview(); renderPanel();
 }
 $('#tCopy').addEventListener('click', async () => { toast(await copyText(demoUrl(siteData(fItem))) ? 'Lien de la maquette copié ✓' : 'Copie impossible'); });
-$('#tStyle').addEventListener('click', () => saveSite({ s: (((siteMap[fItem.id] || {}).s || 0) + 1) % 3 }));
+$('#tStyle').addEventListener('click', () => saveSite({ s: (VR.variantOf(siteData(fItem)) + 1) % 3 }));
 $('#tPremium').addEventListener('click', () => saveSite({ pr: !((siteMap[fItem.id] || {}).pr) }));
 $('#tEdit').addEventListener('click', () => {
   const u = new URL('demo.html', location.href); u.searchParams.set('edit', '1');
