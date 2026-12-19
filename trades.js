@@ -551,7 +551,7 @@
     editeur: 'Edoxxe',          // Prénom Nom (ou raison sociale)
     statut: 'Entrepreneur individuel (micro-entreprise)',
     siret: 'en cours d’immatriculation',
-    adresse: '5 boulevard Charles Gallet',          // adresse de domiciliation
+    adresse: '5 boulevard Charles Gallet, 42120 Le Coteau, France',          // adresse de domiciliation
     email: 'rayan42of@gmail.com',            // e-mail de contact affiché publiquement
     mediateur: '',        // nom et site du médiateur de la consommation choisi
     maj: '19 décembre 2026'
