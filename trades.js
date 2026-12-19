@@ -557,7 +557,7 @@
     maj: '19 décembre 2026'
   };
   // Lien du portail client Stripe (Paramètres > Facturation > Portail client > lien de connexion), pour gérer ou résilier.
-  const PORTAL = '';
+  const PORTAL = 'https://billing.stripe.com/p/login/14A14fgXP4ah72deFZb7y00';
   const FREE_LIMIT = 3; // fiches débloquées par ville avec le plan gratuit
 
   // Plan perso calculé à partir des réponses au questionnaire. Pures estimations, aucun revenu garanti.
