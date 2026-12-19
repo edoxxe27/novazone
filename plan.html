@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon plan · VitrineRadar</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050b1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#050b1f;--deep:#0a1433;--line:rgba(160,190,255,.16);--ink:#eef3ff;--muted:#9fb0d8;--blue:#4f8cff;--blue2:#2f6bff;--yellow:#facc15;--green:#34d399;--red:#f87171;
+  --fh:'Bricolage Grotesque',system-ui,sans-serif;--fb:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#13235a,transparent),var(--night);color:var(--ink);font-family:var(--fb);line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh}
+h1,h2,h3{font-family:var(--fh);line-height:1.08;margin:0 0 .4em;letter-spacing:-.015em}
+a{color:#9cc1ff}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:800;font-size:1.2rem;color:var(--ink);text-decoration:none}
+.logo i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9cc6ff,var(--blue2) 60%,#0b2a6b);box-shadow:0 0 16px rgba(79,140,255,.6)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 20px;border-radius:999px;border:1px solid transparent;font:600 1rem/1 var(--fb);cursor:pointer;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.06)}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn-main{background:var(--yellow);color:#111}.btn-main:hover{background:#ffd93d}
+.btn-ghost{border-color:var(--line);background:transparent}
+.btn-sm{min-height:44px;padding:0 14px;font-size:.92rem}
+.kick{color:var(--yellow);text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:.75rem;margin:0 0 8px}
+.card{border:1px solid var(--line);border-radius:20px;background:rgba(15,27,66,.65);padding:22px;margin:0 0 16px}
+.muted{color:var(--muted)}.fine{color:var(--muted);font-size:.82rem}
+.goal{font-family:var(--fh);font-weight:800;font-size:clamp(2.4rem,9vw,4rem);line-height:1}
+.goal small{font-size:.45em;color:var(--muted);font-weight:700}
+.prog{height:10px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0 6px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--yellow));transition:width .6s ease}
+.today{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.today b{font-family:var(--fh);font-size:2.2rem;color:var(--yellow)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpis div{border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--muted);font-size:.85rem}
+.kpis b{display:block;font-family:var(--fh);font-size:1.5rem;color:var(--ink)}
+.week{margin:0 0 14px}.week h3{font-size:1.05rem;margin:0 0 8px}
+.task{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:8px 0;cursor:pointer}
+.task input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--green)}
+.task.done span{color:var(--muted);text-decoration:line-through}
+textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(--line);border-radius:12px;min-height:90px;padding:10px 14px;width:100%;resize:vertical}
+.log{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.log li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.log p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.log small{color:var(--muted)}
+.x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.empty{text-align:center;padding:70px 0}
+.empty h1{font-size:clamp(2rem,7vw,3.2rem)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="index.html"><i aria-hidden="true"></i>VitrineRadar</a>
+    <a class="btn btn-ghost btn-sm" href="index.html">🗺️ La carte</a>
+  </header>
+  <main id="main"></main>
+  <p class="fine" style="padding:10px 0 40px">Ton plan est enregistré sur cet appareil. Aucun revenu n'est garanti : ton plan est une estimation, et le montant « encaissé » vient des commerces que tu as passés en « Signé » sur la carte.</p>
+</div>
+<script src="trades.js"></script>
+<script>
+(function () {
+'use strict';
+const VR = window.VR, esc = VR.esc, $ = s => document.querySelector(s);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const eur = n => n.toLocaleString('fr-FR') + ' €';
+const day = () => new Date().toISOString().slice(0, 10);
+const TIPS = [
+  'Passe en boutique en milieu de matinée ou d’après-midi : c’est quand le patron a le plus de temps.',
+  'Montre la maquette sur ton téléphone avant de parler prix : on achète ce qu’on voit.',
+  'Note chaque objection dans ton journal. Après 20 contacts, tu sauras lesquelles reviennent.',
+  'Un « pas maintenant » n’est pas un non : propose de repasser dans deux semaines.',
+  'Demande un avis à ton premier client : c’est ton meilleur argument pour le suivant.',
+  'Commence par les métiers où les clients cherchent sur Google : restaurant, coiffeur, garage.',
+  'Prépare une phrase d’ouverture courte : qui tu es, ce que tu as préparé, une question.',
+  'Relance par message 3 jours après une visite, avec le lien de la maquette.',
+  'Fixe-toi un créneau fixe chaque semaine pour prospecter, comme un rendez-vous.',
+  'Après une signature, propose la maintenance mensuelle : c’est un revenu qui revient chaque mois.'
+];
+const ROAD = [
+  ['Semaine 1 · Se lancer', ['Scanner ta ville et repérer 10 commerces', 'Ouvrir 3 maquettes et les personnaliser', 'Lire les scripts de prospection', 'Créer ton statut pour pouvoir facturer']],
+  ['Semaine 2 · Premiers contacts', ['Contacter tes premiers commerces', 'Noter les objections dans ton journal', 'Relancer ceux qui ont dit « pas maintenant »']],
+  ['Semaine 3 · Ajuster', ['Garder les métiers qui répondent le mieux', 'Revoir ta phrase d’ouverture', 'Préparer un devis type']],
+  ['Semaine 4 · Signer', ['Signer ton premier client', 'Mettre son site en ligne', 'Demander un avis et une recommandation']]
+];
+
+function render() {
+  const plan = LS.get('vr_plan', null), main = $('#main');
+  if (!plan || !plan.prenom) {
+    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 6 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>`;
+    return;
+  }
+  const P = VR.planCalc(plan), status = LS.get('vr_status', {}), vals = Object.values(status);
+  const signed = vals.filter(v => v === 'signed').length;
+  const contacted = vals.filter(v => v && v !== 'todo').length;
+  const cashed = signed * P.price, pct = Math.min(100, Math.round(cashed / P.goal * 100));
+  const daily = LS.get('vr_daily', {}), today = daily[day()] || 0, perDay = Math.max(1, Math.ceil(P.perWeek / 5));
+  const road = LS.get('vr_road', []), journal = LS.get('vr_journal', []);
+  const pro = VR.proStatus(), proPlan = pro && VR.PLANS.find(p => p.id === pro.plan);
+  const tip = TIPS[Math.floor(Date.now() / 864e5) % TIPS.length];
+  main.innerHTML = `
+  <section class="card"><p class="kick">Mon plan · ${esc(plan.prenom)}</p>
+    <div class="goal">${eur(cashed)} <small>sur ${eur(P.goal)} / mois</small></div>
+    <div class="prog" role="progressbar" aria-label="Progression vers ton objectif" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <p class="fine">${signed} site${signed > 1 ? 's' : ''} signé${signed > 1 ? 's' : ''} sur ${P.sales} visé${P.sales > 1 ? 's' : ''} · ${contacted} commerce${contacted > 1 ? 's' : ''} contacté${contacted > 1 ? 's' : ''} au total</p>
+    <div class="kpis"><div><b>${eur(P.price)}</b>prix conseillé</div><div><b>${P.perWeek}</b>contacts / semaine</div><div><b>~${P.weeks} sem.</b>avant le 1er client</div><div><b>${esc(plan.city || '—')}</b>ta ville</div></div>
+  </section>
+  <section class="card"><p class="kick">Aujourd’hui</p>
+    <div class="today"><div><b>${today}</b> <span class="muted">/ ${perDay} commerces contactés</span></div>
+      <div class="row"><button class="btn btn-ghost btn-sm" type="button" data-d="-1" aria-label="Retirer un contact">−1</button><button class="btn btn-main btn-sm" type="button" data-d="1">+1 contacté</button></div></div>
+    <p class="fine">Le +1, c’est pour les commerces vus sans l’app. Ceux passés en « Contacté » sur la carte comptent dans le total ci-dessus.</p>
+    <p style="margin:12px 0 0"><b>💡 Le conseil du jour :</b> ${esc(tip)}</p>
+  </section>
+  <section class="card"><p class="kick">Ma feuille de route</p>
+    ${ROAD.map(([t, tasks], w) => `<div class="week"><h3>${esc(t)}</h3>${tasks.map((x, i) => { const id = w + '.' + i, on = road.includes(id); return `<label class="task${on ? ' done' : ''}"><input type="checkbox" data-r="${id}"${on ? ' checked' : ''}><span>${esc(x)}</span></label>`; }).join('')}</div>`).join('')}
+  </section>
+  <section class="card"><p class="kick">Journal de bord</p>
+    <form id="jForm"><label class="fine" for="jIn">Une visite, une objection, une idée…</label><textarea id="jIn" maxlength="1000" required></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn btn-main btn-sm" type="submit">Ajouter au journal</button></div></form>
+    <ul class="log">${journal.map((j, i) => `<li><div><small>${esc(new Date(j.t).toLocaleDateString('fr-FR'))}</small><p>${esc(j.x)}</p></div><button class="x" type="button" data-j="${i}" aria-label="Supprimer cette note">✕</button></li>`).join('')}</ul>
+  </section>
+  <section class="card"><p class="kick">Abonnement</p>
+    <p>${pro ? `Formule <b>${esc(proPlan ? proPlan.name : pro.plan)}</b> active jusqu’au ${esc(new Date(pro.until).toLocaleDateString('fr-FR'))}.` : `Plan gratuit : ${VR.FREE_LIMIT} commerces débloqués par ville.`}</p>
+    <a class="btn ${pro ? 'btn-ghost' : 'btn-main'}" href="index.html#tarifs">${pro ? 'Voir les formules' : 'Débloquer toute ma ville'}</a>
+  </section>
+  <section class="card"><p class="kick">Mes réglages</p>
+    <div class="row"><a class="btn btn-ghost btn-sm" href="index.html#plan">Refaire le questionnaire</a><button class="btn btn-ghost btn-sm" type="button" id="reset">Effacer mon plan</button></div>
+  </section>`;
+}
+
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-d]');
+  if (d) { const m = LS.get('vr_daily', {}); m[day()] = Math.max(0, (m[day()] || 0) + +d.dataset.d); LS.set('vr_daily', m); render(); return; }
+  const j = e.target.closest('[data-j]');
+  if (j) { const a = LS.get('vr_journal', []); a.splice(+j.dataset.j, 1); LS.set('vr_journal', a); render(); return; }
+  if (e.target.closest('#reset') && confirm('Effacer ton plan, ta feuille de route et ton journal ?')) {
+    ['vr_plan', 'vr_road', 'vr_journal', 'vr_daily'].forEach(k => localStorage.removeItem(k)); render();
+  }
+});
+document.addEventListener('change', e => {
+  const r = e.target.closest('[data-r]'); if (!r) return;
+  const a = LS.get('vr_road', []).filter(x => x !== r.dataset.r);
+  if (r.checked) a.push(r.dataset.r);
+  LS.set('vr_road', a); r.closest('.task').classList.toggle('done', r.checked);
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'jForm') return;
+  e.preventDefault();
+  const x = $('#jIn').value.trim(); if (!x) return;
+  const a = LS.get('vr_journal', []); a.unshift({ t: Date.now(), x }); LS.set('vr_journal', a.slice(0, 200)); render();
+});
+render();
+})();
+</script>
+</body>
+</html>

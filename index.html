@@ -237,6 +237,36 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 @media (max-width:699px){.counter{padding:10px 12px}.counter .big{font-size:2.4rem}.counter .lbl{margin:2px 0 6px;font-size:.9rem}.pill[data-pt]{display:none}}
+/* ---------- Questionnaire / plan / abonnement ---------- */
+.quiz .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:0 0 18px}
+.quiz .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--yellow));transition:width .35s ease}
+.quiz .qn{color:var(--muted);font-size:.85rem;margin:0 0 6px}
+.quiz h3{font-size:clamp(1.4rem,4.5vw,1.8rem);margin:0 0 16px}
+.opts{display:grid;gap:8px}
+.opts button{min-height:56px;text-align:left;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:600 1rem var(--fb);cursor:pointer;transition:background .15s,border-color .15s}
+.opts button:hover,.opts button[aria-pressed="true"]{background:rgba(79,140,255,.18);border-color:var(--blue)}
+.qnav{display:flex;gap:10px;margin-top:18px}.qnav .btn{flex:1}
+.planres .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.planres .kpis div{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.03);color:var(--muted);font-size:.85rem}
+.planres .kpis b{display:block;font-family:var(--fh);font-size:1.6rem;color:var(--yellow);line-height:1.1}
+.fine{color:var(--muted);font-size:.8rem}
+dialog.pay{width:min(980px,calc(100vw - 16px))}
+.plans{display:grid;gap:12px;margin:18px 0}
+@media (min-width:760px){.plans{grid-template-columns:repeat(3,1fr)}}
+.plan{position:relative;border:1px solid var(--line);border-radius:18px;padding:20px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:6px}
+.plan.best{border-color:var(--yellow);background:linear-gradient(180deg,rgba(250,204,21,.09),rgba(255,255,255,.02))}
+.plan .flag{position:absolute;top:-11px;left:20px;background:var(--yellow);color:#111;font-weight:700;font-size:.75rem;padding:3px 10px;border-radius:99px}
+.plan h3{margin:0;font-size:1.2rem}
+.plan .price{font-family:var(--fh);font-weight:800;font-size:2.2rem;line-height:1}
+.plan .price small{font:500 .9rem var(--fb);color:var(--muted)}
+.plan .btn{margin-top:auto}
+.perks{list-style:none;margin:0;padding:0;display:grid;gap:6px;color:var(--muted);font-size:.93rem}
+.perks li::before{content:"✓ ";color:var(--green);font-weight:700}
+.trust{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:.88rem;margin:0;padding:0;list-style:none}
+.pitem.locked .open b{filter:blur(5px);user-select:none}
+.lockcard{border:1px dashed var(--yellow);border-radius:14px;padding:16px;text-align:center;background:rgba(250,204,21,.06)}
+.lockcard p{margin:0 0 10px}
+.cta-end{text-align:center}.cta-end h2{margin-inline:auto}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -252,7 +282,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
   <header class="nav"><div class="wrap">
     <a class="logo" href="#top" aria-label="VitrineRadar, accueil"><span class="logo-dot" aria-hidden="true"></span>VitrineRadar</a>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a><a href="#faq">FAQ</a>
+      <a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a>
     </nav>
     <button class="btn btn-ghost btn-sm js-scan" type="button">Scanner</button>
   </div></header>
@@ -264,13 +294,13 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
         <h1>Trouve les commerces sans site. <em>Vends-leur le leur.</em></h1>
         <p class="sub">VitrineRadar repère les commerces indépendants de ta ville qui n'ont pas de site internet, et leur prépare une maquette à leur nom. Tu n'as plus qu'à passer la porte.</p>
         <div class="hero-cta">
-          <button class="btn btn-main js-scan" type="button">📡 Scanner ma ville</button>
+          <button class="btn btn-main js-scan" type="button">📡 Mon plan gratuit · 1 min</button>
           <button class="btn btn-ghost" id="resume" type="button"></button>
         </div>
         <div class="stats" aria-label="Chiffres clés">
           <div><b>19</b>métiers couverts</div>
           <div><b>1 clic</b>par maquette</div>
-          <div><b>0 €</b>pour commencer</div>
+          <div><b>0 €</b>pour ton plan perso</div>
         </div>
       </div>
       <div class="earth" aria-hidden="true">
@@ -324,6 +354,16 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
           <details><summary>Les maquettes sont-elles hébergées quelque part ?</summary><div class="a">
             <p>Non : toutes les informations de la maquette sont contenues dans le lien lui-même. Rien n'est stocké sur un serveur. Ton suivi de prospects reste dans ton navigateur (pense à exporter en CSV).</p></div></details>
         </div>
+      </div>
+    </section>
+
+    <section class="s cta-end" id="go" style="background:rgba(5,11,31,.9)">
+      <div class="wrap">
+        <p class="kick">C'est parti</p>
+        <h2 class="big">Ton plan gratuit, calculé pour toi.</h2>
+        <p class="lead" style="margin:0 auto 26px">6 questions sur ton temps, ton objectif et ta ville. On te dit combien de commerces contacter par semaine, puis on te montre les premiers de ta ville.</p>
+        <button class="btn btn-main js-scan" type="button" style="min-height:58px;padding:0 30px">Répondre aux 6 questions</button>
+        <p class="fine" style="margin-top:14px">Sans carte bancaire · Aucun revenu garanti</p>
       </div>
     </section>
   </main>
@@ -452,6 +492,23 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
       <div class="tabpanel" id="fPanel" role="tabpanel"></div>
     </div>
   </div>
+</div></dialog>
+
+<!-- Dialogue : questionnaire du plan gratuit -->
+<dialog id="quizDlg" class="quiz" aria-labelledby="qTitle"><div class="dlg-in">
+  <div class="dlg-head"><p class="kick" style="margin:0">Ton plan gratuit</p><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
+  <div class="bar" aria-hidden="true"><i id="qBar"></i></div>
+  <div id="qBody" aria-live="polite"></div>
+</div></dialog>
+
+<!-- Dialogue : abonnement -->
+<dialog id="payDlg" class="pay" aria-labelledby="payTitle"><div class="dlg-in">
+  <div class="dlg-head"><div><p class="kick" style="margin:0 0 6px">Débloque ta ville</p><h2 id="payTitle">Choisis ta formule</h2></div><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
+  <p class="lead" id="payLead" style="font-size:1rem">Le plan gratuit te montre 3 commerces par ville. Une formule débloque tous les autres, dans toutes les villes.</p>
+  <div class="plans" id="plans"></div>
+  <ul class="trust"><li>🔒 Paiement sécurisé par Stripe</li><li>⚡ Accès immédiat</li><li>↩︎ Résiliable à tout moment</li></ul>
+  <p class="status-msg" id="payMsg" role="status"></p>
+  <p class="fine">Aucun revenu n'est garanti : tes résultats dépendent de ton travail et de ta ville.</p>
 </div></dialog>
 
 <!-- Dialogue : ajout manuel -->
@@ -834,10 +891,14 @@ async function verifyAll() {
 
 /* ---------- Scan ---------- */
 const scanDlg = $('#scanDlg');
-$$('.js-scan').forEach(b => b.addEventListener('click', () => {
+function openScanDlg() {
   $('#choices').innerHTML = ''; setStatus('');
+  const pl = LS.get('vr_plan', null);
+  if (pl && pl.city && !$('#cityInput').value) $('#cityInput').value = pl.city;
   openDlg(scanDlg); setTimeout(() => $('#cityInput').focus(), 50);
-}));
+}
+// Sans plan perso, on commence par le questionnaire gratuit.
+$$('.js-scan').forEach(b => b.addEventListener('click', () => LS.get('vr_plan', null) ? openScanDlg() : openQuiz()));
 function setStatus(msg, busy, err) {
   const el = $('#scanStatus');
   el.classList.toggle('err', !!err);
@@ -891,6 +952,8 @@ async function startScan(city) {
   }
   LS.set('vr_last', { id: city.id, name: city.name, cc: city.cc || '', bbox: city.bbox || null, detail: city.detail || '' });
   current = { city, items };
+  // Plan gratuit : les N premiers commerces sans site de la ville, figés au premier scan.
+  if (!LS.get('vr_free_' + city.id, null)) LS.set('vr_free_' + city.id, items.filter(i => catOf(i) === 'none').slice(0, VR.FREE_LIMIT).map(i => i.id));
   scanDlg.close();
   showApp(true);
   renderApp();
@@ -926,7 +989,7 @@ function drawMarkers(list, fit) {
       radius: 7, color: '#ffffff', weight: 1.5, fillOpacity: .95,
       fillColor: { none: '#3b82f6', social: '#facc15', probable: '#94a3b8' }[catOf(it)]
     });
-    m.bindTooltip(esc(it.name) + ' · ' + esc(TR[it.trade].label), { direction: 'top' });
+    m.bindTooltip(isLocked(it) ? '🔒 ' + esc(TR[it.trade].label) : esc(it.name) + ' · ' + esc(TR[it.trade].label), { direction: 'top' });
     m.on('click', () => openFiche(it));
     markerLayer.addLayer(m);
     pts.push([it.lat, it.lon]);
@@ -1010,14 +1073,18 @@ function renderList(fit) {
   if (!list.length) {
     ul.innerHTML = `<li class="empty">${allItems().length ? (filters.cat === 'none' && !filters.trade && !filters.q && !filters.status ? 'Aucun commerce sans aucun site ici : regarde l’onglet « Réseaux », ou essaie une ville voisine.' : 'Aucun commerce ne correspond à ces filtres.') : 'Aucun commerce sans site trouvé ici. Essaie une ville voisine, ou ajoute un commerce à la main.'}</li>`;
   } else {
+    const nLocked = list.filter(isLocked).length;
     ul.innerHTML = list.slice(0, shown).map(it => {
       const st = statusMap[it.id] || 'todo';
       const c = catOf(it);
+      if (isLocked(it)) return `<li class="pitem ${c} locked" data-id="${esc(it.id)}">
+        <button class="open" type="button" aria-label="Commerce verrouillé : ${esc(TR[it.trade].label)}. Voir les formules"><b>${esc(TR[it.trade].icon)} Commerce verrouillé</b><small>🔒 ${esc(it.sub || TR[it.trade].label)} · débloque-le avec une formule</small></button>
+      </li>`;
       return `<li class="pitem ${c}" data-id="${esc(it.id)}">
         <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
         <select class="st-${st}" aria-label="Statut de ${esc(it.name)}">${STATUSES.map(([k, l]) => `<option value="${k}"${k === st ? ' selected' : ''}>${l}</option>`).join('')}</select>
       </li>`;
-    }).join('');
+    }).join('') + (nLocked ? `<li class="lockcard"><p><b>${nLocked} commerce${nLocked > 1 ? 's' : ''} verrouillé${nLocked > 1 ? 's' : ''}</b> dans cette liste. Le plan gratuit débloque ${VR.FREE_LIMIT} commerces par ville.</p><button class="btn btn-main btn-sm js-pay" type="button">Débloquer toute la ville</button></li>` : '');
   }
   $('#more').hidden = list.length <= shown;
   const signed = allItems().filter(i => statusMap[i.id] === 'signed').length;
@@ -1084,7 +1151,7 @@ function csvCell(v) {
   return '"' + v.replace(/"/g, '""') + '"';
 }
 $('#csvBtn').addEventListener('click', () => {
-  const list = filtered();
+  const list = filtered().filter(it => !isLocked(it));
   if (!list.length) { toast('Rien à exporter'); return; }
   const head = ['Nom', 'Métier', 'Précision', 'Présence en ligne', 'Site détecté', 'Domaines vérifiés', 'Adresse', 'Code postal', 'Ville', 'Téléphone', 'E-mail', 'Instagram', 'Facebook', 'Horaires', 'Statut', 'Lien maquette', 'Latitude', 'Longitude'];
   const rows = list.map(it => [it.name, TR[it.trade].label, it.sub || '', CAT_LABEL[catOf(it)], siteOf(it), dnsCache[it.id] ? dnsCache[it.id].n : '', it.addr, it.postcode, it.city, it.phone, it.email, it.ig, it.fb, it.hours,
@@ -1146,6 +1213,7 @@ async function loadPreview() {
 }
 
 function openFiche(it) {
+  if (isLocked(it)) { openPay(); return; }
   fItem = it;
   const t = TR[it.trade];
   renderVerif();
@@ -1419,6 +1487,98 @@ $('#addForm').addEventListener('submit', e => {
   openFiche(it);
   verifyAll();
 });
+
+
+/* ---------- Plan gratuit : verrouillage ---------- */
+function isLocked(it) {
+  if (!current || it.manual || VR.proStatus()) return false;
+  return !LS.get('vr_free_' + current.city.id, []).includes(it.id);
+}
+document.addEventListener('click', e => { if (e.target.closest('.js-pay')) openPay(); });
+
+/* ---------- Questionnaire du plan gratuit ---------- */
+const QUIZ = [
+  { k: 'prenom', q: 'Comment tu t’appelles ?', text: 'Ton prénom', help: 'Il s’affichera sur tes maquettes et tes devis.', max: 40 },
+  { k: 'situation', q: 'Tu fais quoi en ce moment ?', opts: [['etudiant', '🎓 Je suis étudiant·e'], ['salarie', '💼 Je suis salarié·e'], ['recherche', '🔎 Je cherche un emploi'], ['independant', '🧰 Je suis indépendant·e'], ['autre', '✨ Autre chose']] },
+  { k: 'goal', q: 'Combien voudrais-tu gagner en plus chaque mois ?', opts: [['300', '300 €'], ['500', '500 €'], ['1000', '1 000 €'], ['2000', '2 000 € ou plus']] },
+  { k: 'hours', q: 'Combien d’heures par semaine peux-tu y mettre ?', opts: [['2-5', '2 à 5 heures'], ['5-10', '5 à 10 heures'], ['10-20', '10 à 20 heures'], ['20+', 'Plus de 20 heures']] },
+  { k: 'exp', q: 'As-tu déjà vendu quelque chose en face à face ?', opts: [['jamais', 'Jamais, ce sera une première'], ['unpeu', 'Un peu (job d’été, vente, petits boulots)'], ['souvent', 'Oui, la vente c’est mon truc']] },
+  { k: 'city', q: 'Dans quelle ville veux-tu trouver tes clients ?', text: 'Ex. : Nantes, Liège, Québec, Rabat…', max: 80 },
+  { k: 'source', q: 'Dernière question : comment nous as-tu découverts ?', opts: [['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['ami', 'Par un·e ami·e'], ['google', 'Sur Google'], ['autre', 'Autrement']] }
+];
+const quizDlg = $('#quizDlg');
+let qStep = 0, qAns = {};
+function openQuiz() { qAns = Object.assign({}, LS.get('vr_plan', {})); qStep = 0; renderQuiz(); openDlg(quizDlg); }
+function renderQuiz() {
+  const body = $('#qBody');
+  $('#qBar').style.width = Math.round(qStep / QUIZ.length * 100) + '%';
+  if (qStep >= QUIZ.length) return renderPlanResult();
+  const Q = QUIZ[qStep];
+  const back = qStep ? '<button class="btn btn-ghost" type="button" data-qback>← Retour</button>' : '';
+  body.innerHTML = `<p class="qn">Question ${qStep + 1} sur ${QUIZ.length}</p><h3 id="qTitle">${esc(Q.q)}</h3>` + (Q.opts
+    ? `<div class="opts">${Q.opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${qAns[Q.k] === v}">${esc(l)}</button>`).join('')}</div><div class="qnav">${back}</div>`
+    : `<form id="qForm"><label class="field" for="qIn">${esc(Q.help || 'Ta réponse')}</label><input id="qIn" required maxlength="${Q.max}" placeholder="${esc(Q.text)}" value="${esc(qAns[Q.k] || '')}" autocomplete="${Q.k === 'city' ? 'address-level2' : 'given-name'}"><div class="qnav">${back}<button class="btn btn-main" type="submit">Continuer →</button></div></form>`);
+  const first = $('#qIn', body) || $('.opts button', body);
+  if (first) setTimeout(() => first.focus(), 30);
+}
+$('#qBody').addEventListener('click', e => {
+  if (e.target.closest('[data-qback]')) { qStep--; renderQuiz(); return; }
+  const o = e.target.closest('.opts button'); if (!o) return;
+  qAns[QUIZ[qStep].k] = o.dataset.v; qStep++; renderQuiz();
+});
+$('#qBody').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#qIn').value.trim(); if (!v) return;
+  qAns[QUIZ[qStep].k] = v; qStep++; renderQuiz();
+});
+function renderPlanResult() {
+  qAns.ts = Date.now(); LS.set('vr_plan', qAns);
+  const P = VR.planCalc(qAns), eur = n => n.toLocaleString('fr-FR') + ' €';
+  $('#qBody').innerHTML = `<div class="planres"><p class="qn">Ton plan est prêt</p>
+    <h3 id="qTitle">${esc(qAns.prenom)}, voici ton chemin vers ${eur(P.goal)} par mois</h3>
+    <div class="kpis">
+      <div><b>${P.sales}</b>site${P.sales > 1 ? 's' : ''} à vendre par mois</div>
+      <div><b>${eur(P.price)}</b>prix conseillé par site</div>
+      <div><b>${P.perWeek}</b>commerces à contacter / semaine</div>
+      <div><b>~${P.weeks} sem.</b>avant ton 1er client*</div>
+    </div>
+    <p class="fine">* Hypothèse prudente : environ 1 « oui » pour ${P.ratio} commerces contactés. Ce n'est pas une promesse : aucun revenu n'est garanti.</p>
+    <div class="qnav" style="flex-wrap:wrap"><button class="btn btn-main" type="button" id="qScan">📡 Voir les commerces de ${esc(qAns.city)}</button><a class="btn btn-ghost" href="plan.html">Mon plan détaillé</a></div></div>`;
+  $('#qScan').addEventListener('click', () => {
+    quizDlg.close(); openScanDlg();
+    $('#cityInput').value = qAns.city; $('#scanForm').requestSubmit();
+  });
+}
+
+/* ---------- Abonnement ---------- */
+const payDlg = $('#payDlg');
+function openPay() {
+  const pro = VR.proStatus(), eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
+  const perks = ['Tous les commerces sans site de ta ville', 'Toutes les villes de 10 pays', 'Maquettes illimitées pour 19 métiers', 'Scripts, devis et suivi des prospects', 'Export CSV complet'];
+  $('#payLead').textContent = pro
+    ? `Ta formule ${(VR.PLANS.find(p => p.id === pro.plan) || {}).name || ''} est active jusqu’au ${new Date(pro.until).toLocaleDateString('fr-FR')}.`
+    : `Le plan gratuit te montre ${VR.FREE_LIMIT} commerces par ville. Une formule débloque tous les autres, partout. Chaque formule donne accès à tout : seule la durée change.`;
+  $('#plans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Le plus choisi</span>' : ''}
+    <h3>${esc(p.name)}</h3><div class="price">${eur(p.price)} <small>${esc(p.per)}</small></div><p class="fine" style="margin:0 0 8px">${esc(p.note)}</p>
+    <ul class="perks">${perks.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    ${/^https:\/\/(buy|checkout)\.stripe\.com\//.test(p.link) ? `<a class="btn ${p.best ? 'btn-main' : 'btn-blue'}" href="${esc(p.link)}">Choisir ${esc(p.name)}</a>` : `<button class="btn ${p.best ? 'btn-main' : 'btn-blue'}" type="button" data-plan="${esc(p.id)}">Choisir ${esc(p.name)}</button>`}
+  </article>`).join('');
+  $('#payMsg').textContent = '';
+  openDlg(payDlg);
+}
+$('#plans').addEventListener('click', e => {
+  if (e.target.closest('[data-plan]')) $('#payMsg').textContent = 'Le paiement en ligne ouvre très bientôt. Reviens dans quelques jours !';
+});
+(function () {
+  const u = new URL(location.href), pl = VR.PLANS.find(p => p.id === u.searchParams.get('paye'));
+  if (pl) {
+    LS.set('vr_pro', { plan: pl.id, until: Date.now() + pl.months * 31 * 864e5 });
+    u.searchParams.delete('paye'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+    toast('Formule ' + pl.name + ' activée : toutes les villes sont débloquées 🎉');
+  }
+  if (location.hash === '#tarifs') openPay();
+  if (location.hash === '#plan') openQuiz();
+})();
 
 })();
 </script>
