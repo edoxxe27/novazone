@@ -658,7 +658,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=8"></script>
+<script src="trades.js?v=9"></script>
 <script>
 (function () {
 'use strict';
@@ -1760,10 +1760,20 @@ $('#plans').addEventListener('click', e => {
 $('#payOk').addEventListener('change', () => { $('.consent').classList.remove('need'); $('#payMsg').textContent = ''; });
 (function () {
   const u = new URL(location.href), pl = VR.PLANS.find(p => p.id === u.searchParams.get('paye'));
-  if (pl) {
-    LS.set('vr_pro', { plan: pl.id, until: Date.now() + pl.months * 31 * 864e5 });
-    u.searchParams.delete('paye'); history.replaceState(null, '', u.pathname + u.search + u.hash);
-    toast('Formule ' + pl.name + ' activée : toutes les villes sont débloquées 🎉');
+  const sid = u.searchParams.get('session_id');
+  const refresh = () => { if (!$('#app').hidden) renderList(false); };
+  if (u.searchParams.has('paye') || sid) { u.searchParams.delete('paye'); u.searchParams.delete('session_id'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+  if (!VR.API) {
+    if (pl) { LS.set('vr_pro', { plan: pl.id, until: Date.now() + pl.months * 31 * 864e5 }); toast('Formule ' + pl.name + ' activée : toutes les villes sont débloquées 🎉'); }
+  } else if (sid) {
+    toast('Vérification de ton paiement…');
+    VR.claimAccess(sid).then(r => {
+      const p = r.ok && r.d.active && VR.PLANS.find(x => x.id === r.d.plan);
+      if (p) { toast('Formule ' + p.name + ' activée 🎉 Ta clé d’accès est dans « Mon plan ».'); refresh(); }
+      else toast(r.status === 410 ? 'Ce lien de paiement a expiré. Utilise ta clé d’accès dans « Mon plan ».' : 'Paiement non confirmé. Si tu as été débité, écris-nous : ' + VR.LEGAL.email);
+    }).catch(() => toast('Connexion impossible. Recharge la page pour réessayer.'));
+  } else {
+    VR.checkAccess().then(r => { if (r) refresh(); }).catch(() => {});
   }
   const h = location.hash;
   if (h === '#tarifs' || h === '#plan') {

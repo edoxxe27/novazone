@@ -27,3 +27,15 @@ Données © contributeurs OpenStreetMap (ODbL). Imagerie satellite © Esri.
 - **Mon plan** (`plan.html`) : objectif, compteur du jour, feuille de route, journal.
 - **Formules** : `VR.PLANS` dans `trades.js`. Colle le lien Stripe Payment Link de chaque formule dans `link`, et règle la redirection après paiement sur `https://edoxxe27.github.io/novazone/index.html?paye=<id>`.
 - Limite : l'accès payant est vérifié dans le navigateur seulement. Pour un vrai SaaS, il faut des comptes et un webhook Stripe côté serveur.
+
+## Vérification des abonnements (serveur)
+
+`api/worker.js` est un Cloudflare Worker (gratuit) qui demande à Stripe si un abonnement est actif.
+Tant que `API` est vide dans `trades.js`, le site garde l'ancien mode (`?paye=` débloque sans vérifier).
+
+1. Cloudflare → Workers → créer un Worker, coller `api/worker.js`, déployer.
+2. Secrets du Worker : `STRIPE_KEY` (clé restreinte Stripe en lecture : Checkout Sessions, Subscriptions, Products) et `SIGNING_SECRET` (chaîne aléatoire d'au moins 40 caractères).
+3. Redirection des 3 liens de paiement : `…/index.html?paye=<formule>&session_id={CHECKOUT_SESSION_ID}`.
+4. Mettre l'adresse du Worker dans `API` (`trades.js`).
+
+Après paiement, le site échange la session Stripe contre une clé d'accès (valable 48 h après l'achat), affichée dans « Mon plan ». À chaque visite, il revérifie l'abonnement. Tests : `node api/worker.test.mjs`.

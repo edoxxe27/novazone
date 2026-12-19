@@ -573,11 +573,40 @@
     return { price, ratio, goal, sales, perWeek, weeks, monthsToGoal: Math.max(1, Math.ceil(sales * ratio / (perWeek * 4))) };
   }
 
-  // shortcut: accès payant vérifié côté navigateur uniquement (contournable). Pour un vrai SaaS : comptes + webhook Stripe côté serveur.
+  // Adresse du serveur de vérification (api/worker.js sur Cloudflare). Vide = ancien mode, sans vérification.
+  const API = '';
+  // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.
   function proStatus() {
-    try { const p = JSON.parse(localStorage.getItem('vr_pro') || 'null'); return p && p.until > Date.now() ? p : null; } catch (e) { return null; }
+    try {
+      const p = JSON.parse(localStorage.getItem('vr_pro') || 'null');
+      if (!p || !(p.until > Date.now())) return null;
+      return (!API || localStorage.getItem('vr_key')) ? p : null;
+    } catch (e) { return null; }
+  }
+  async function apiCall(path, body) {
+    const r = await fetch(API.replace(/\/+$/, '') + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { ok: r.ok, status: r.status, d: await r.json().catch(() => ({})) };
+  }
+  function saveAccess(d) {
+    if (d.active) localStorage.setItem('vr_pro', JSON.stringify({ plan: d.plan, until: d.until, cancel: !!d.cancel, checked: Date.now() }));
+    else localStorage.removeItem('vr_pro');
+  }
+  // Après paiement : échange la session Stripe contre une clé d'accès.
+  async function claimAccess(sessionId) {
+    const r = await apiCall('/claim', { session_id: sessionId });
+    if (r.ok && r.d.key) { localStorage.setItem('vr_key', r.d.key); saveAccess(r.d); }
+    return r;
+  }
+  // Revérifie l'abonnement auprès de Stripe (clé enregistrée, ou clé tapée sur un nouvel appareil).
+  async function checkAccess(typedKey) {
+    const key = (typedKey || localStorage.getItem('vr_key') || '').trim();
+    if (!API || !key) return null;
+    const r = await apiCall('/status', { key });
+    if (r.ok) { localStorage.setItem('vr_key', key); saveAccess(r.d); }
+    else if (r.status === 401 && !typedKey) { localStorage.removeItem('vr_key'); localStorage.removeItem('vr_pro'); }
+    return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

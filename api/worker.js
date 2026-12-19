@@ -1,0 +1,86 @@
+// Novazone — vérification des abonnements (Cloudflare Worker).
+// Secrets à définir dans Cloudflare : STRIPE_KEY (clé restreinte Stripe, lecture seule :
+// Checkout Sessions, Customers, Subscriptions) et SIGNING_SECRET (longue chaîne aléatoire).
+// POST /claim  {session_id}  → après paiement : vérifie la session Stripe, renvoie la clé d'accès
+// POST /status {key}         → à chaque visite : renvoie l'état réel de l'abonnement
+
+const ORIGINS = ['https://edoxxe27.github.io'];
+const PRICES = { // prix Stripe → formule du site
+  price_1UoTgC1slgh3nGtxccf26qFt: 'mois',
+  price_1UoTi81slgh3nGtxx5jR36Qc: 'trimestre',
+  price_1UoTjj1slgh3nGtxa6i8LPHB: 'annee',
+};
+const CLAIM_WINDOW = 48 * 3600; // le lien de retour de paiement ne sert que 48 h
+const LIVE = ['active', 'trialing', 'past_due'];
+
+const enc = new TextEncoder();
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const hmacKey = secret => crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+
+async function makeKey(cus, secret) {
+  return cus + '.' + b64u(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(cus)));
+}
+async function readKey(key, secret) {
+  const m = /^(cus_[A-Za-z0-9]{6,40})\.([A-Za-z0-9_-]{20,64})$/.exec(String(key || ''));
+  if (!m) return null;
+  let sig; try { sig = unb64u(m[2]); } catch (e) { return null; }
+  return (await crypto.subtle.verify('HMAC', await hmacKey(secret), sig, enc.encode(m[1]))) ? m[1] : null;
+}
+
+async function stripe(env, path) {
+  const r = await fetch('https://api.stripe.com/v1/' + path, { headers: { Authorization: 'Bearer ' + env.STRIPE_KEY } });
+  const d = await r.json();
+  if (!r.ok) throw Object.assign(new Error((d.error && d.error.message) || 'stripe'), { status: r.status });
+  return d;
+}
+
+async function subStatus(env, cus) {
+  const list = await stripe(env, 'subscriptions?status=all&limit=20&customer=' + encodeURIComponent(cus));
+  let best = null;
+  for (const s of list.data || []) {
+    if (!LIVE.includes(s.status)) continue;
+    const item = (s.items && s.items.data || []).find(i => i.price && PRICES[i.price.id]);
+    if (!item) continue;
+    const end = s.current_period_end || item.current_period_end || 0; // champ déplacé sur l'item dans les API récentes
+    if (!best || end > best.end) best = { plan: PRICES[item.price.id], end, cancel: !!s.cancel_at_period_end };
+  }
+  return best ? { active: true, plan: best.plan, until: best.end * 1000, cancel: best.cancel } : { active: false };
+}
+
+async function handle(req, env) {
+  const origin = req.headers.get('Origin') || '';
+  const cors = {
+    'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'content-type',
+    'Vary': 'Origin',
+  };
+  const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'content-type': 'application/json' } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return out({ error: 'method' }, 405);
+  if (!env.STRIPE_KEY || !env.SIGNING_SECRET) return out({ error: 'config' }, 500);
+  let body; try { body = await req.json(); } catch (e) { return out({ error: 'json' }, 400); }
+  const path = new URL(req.url).pathname.replace(/\/+$/, '');
+  try {
+    if (path === '/claim') {
+      const id = String(body.session_id || '');
+      if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(id)) return out({ error: 'session' }, 400);
+      const s = await stripe(env, 'checkout/sessions/' + id);
+      if (s.status !== 'complete' || s.mode !== 'subscription' || !s.customer) return out({ error: 'unpaid' }, 402);
+      if (Date.now() / 1000 - s.created > CLAIM_WINDOW) return out({ error: 'expired' }, 410);
+      const cus = typeof s.customer === 'string' ? s.customer : s.customer.id;
+      return out({ key: await makeKey(cus, env.SIGNING_SECRET), ...(await subStatus(env, cus)) });
+    }
+    if (path === '/status') {
+      const cus = await readKey(body.key, env.SIGNING_SECRET);
+      if (!cus) return out({ error: 'key' }, 401);
+      return out(await subStatus(env, cus));
+    }
+    return out({ error: 'route' }, 404);
+  } catch (e) {
+    return out({ error: e.status === 404 ? 'notfound' : 'stripe' }, e.status === 404 ? 404 : 502);
+  }
+}
+
+export default { fetch: handle };

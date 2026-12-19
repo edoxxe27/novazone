@@ -55,6 +55,7 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
 .empty h1{font-size:clamp(2rem,7vw,3.2rem)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .logo-mk{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 10px rgba(62,230,255,.45))}.logo-z{background:linear-gradient(90deg,#3ee6ff,#5b8cff 50%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.key{flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);padding:0 12px;font:500 .85rem ui-monospace,monospace}
 </style>
 </head>
 <body>
@@ -66,7 +67,7 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
   <main id="main"></main>
   <p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton plan est enregistré sur cet appareil. Aucun revenu n'est garanti : ton plan est une estimation, et le montant « encaissé » vient des commerces que tu as passés en « Signé » sur la carte.</p>
 </div>
-<script src="trades.js?v=8"></script>
+<script src="trades.js?v=9"></script>
 <script>
 (function () {
 'use strict';
@@ -96,10 +97,24 @@ const ROAD = [
   ['Semaine 4 · Signer', ['Signer ton premier client', 'Mettre son site en ligne', 'Demander un avis et une recommandation']]
 ];
 
+function subCard() {
+  const pro = VR.proStatus(), proPlan = pro && VR.PLANS.find(p => p.id === pro.plan);
+  return `<section class="card"><p class="kick">Abonnement</p>
+    <p>${pro ? `Formule <b>${esc(proPlan ? proPlan.name : pro.plan)}</b> active jusqu’au ${esc(new Date(pro.until).toLocaleDateString('fr-FR'))}.` : `Plan gratuit : ${VR.FREE_LIMIT} commerces débloqués par ville.`}</p>
+    <div class="row"><a class="btn ${pro ? 'btn-ghost' : 'btn-main'}" href="index.html#tarifs">${pro ? 'Voir les formules' : 'Débloquer toute ma ville'}</a>
+    ${/^https:\/\/billing\.stripe\.com\//.test(VR.PORTAL) ? `<a class="btn btn-ghost" href="${esc(VR.PORTAL)}" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a>` : (VR.LEGAL.email ? `<a class="btn btn-ghost" href="mailto:${esc(VR.LEGAL.email)}?subject=${encodeURIComponent('Résilier mon abonnement Novazone')}">Gérer ou résilier mon abonnement</a>` : '')}</div>
+    <p class="fine">Pour résilier, utilise ce bouton ou le lien « Gérer l’abonnement » des e-mails de Stripe. La résiliation prend effet à la fin de la période déjà payée.</p>
+    ${VR.API ? (pro && localStorage.getItem('vr_key') ? `<label class="fine" for="kOut" style="display:block;margin-top:14px">Ta clé d’accès : garde-la, elle débloque ton abonnement sur un autre appareil.</label>
+    <div class="row"><input id="kOut" class="key" readonly value="${esc(localStorage.getItem('vr_key'))}"><button class="btn btn-ghost btn-sm" type="button" id="kCopy">Copier</button></div>`
+    : `<form id="kForm" style="margin-top:14px"><label class="fine" for="kIn">Déjà abonné sur un autre appareil ? Colle ta clé d’accès :</label>
+    <div class="row"><input id="kIn" class="key" required autocomplete="off" spellcheck="false" placeholder="cus_…"><button class="btn btn-main btn-sm" type="submit">Activer</button></div><p class="fine" id="kMsg" role="status"></p></form>`) : ''}
+  </section>`;
+}
+
 function render() {
   const plan = LS.get('vr_plan', null), main = $('#main');
   if (!plan || !plan.prenom) {
-    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>`;
+    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>${subCard()}`;
     return;
   }
   const P = VR.planCalc(plan), status = LS.get('vr_status', {}), vals = Object.values(status);
@@ -108,7 +123,6 @@ function render() {
   const cashed = signed * P.price, pct = Math.min(100, Math.round(cashed / P.goal * 100));
   const daily = LS.get('vr_daily', {}), today = daily[day()] || 0, perDay = Math.max(1, Math.ceil(P.perWeek / 5));
   const road = LS.get('vr_road', []), journal = LS.get('vr_journal', []);
-  const pro = VR.proStatus(), proPlan = pro && VR.PLANS.find(p => p.id === pro.plan);
   const tip = TIPS[Math.floor(Date.now() / 864e5) % TIPS.length];
   main.innerHTML = `
   <section class="card"><p class="kick">Mon plan · ${esc(plan.prenom)}</p>
@@ -131,12 +145,7 @@ function render() {
     <div class="row" style="margin-top:10px"><button class="btn btn-main btn-sm" type="submit">Ajouter au journal</button></div></form>
     <ul class="log">${journal.map((j, i) => `<li><div><small>${esc(new Date(j.t).toLocaleDateString('fr-FR'))}</small><p>${esc(j.x)}</p></div><button class="x" type="button" data-j="${i}" aria-label="Supprimer cette note">✕</button></li>`).join('')}</ul>
   </section>
-  <section class="card"><p class="kick">Abonnement</p>
-    <p>${pro ? `Formule <b>${esc(proPlan ? proPlan.name : pro.plan)}</b> active jusqu’au ${esc(new Date(pro.until).toLocaleDateString('fr-FR'))}.` : `Plan gratuit : ${VR.FREE_LIMIT} commerces débloqués par ville.`}</p>
-    <div class="row"><a class="btn ${pro ? 'btn-ghost' : 'btn-main'}" href="index.html#tarifs">${pro ? 'Voir les formules' : 'Débloquer toute ma ville'}</a>
-    ${/^https:\/\/billing\.stripe\.com\//.test(VR.PORTAL) ? `<a class="btn btn-ghost" href="${esc(VR.PORTAL)}" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a>` : (VR.LEGAL.email ? `<a class="btn btn-ghost" href="mailto:${esc(VR.LEGAL.email)}?subject=${encodeURIComponent('Résilier mon abonnement Novazone')}">Gérer ou résilier mon abonnement</a>` : '')}</div>
-    <p class="fine">Pour résilier, utilise ce bouton ou le lien « Gérer l’abonnement » des e-mails de Stripe. La résiliation prend effet à la fin de la période déjà payée.</p>
-  </section>
+  ${subCard()}
   <section class="card"><p class="kick">Mes réglages</p>
     <div class="row"><a class="btn btn-ghost btn-sm" href="index.html#plan">Refaire le questionnaire</a><button class="btn btn-ghost btn-sm" type="button" id="reset">Effacer mon plan</button></div>
   </section>`;
@@ -157,6 +166,20 @@ document.addEventListener('change', e => {
   if (r.checked) a.push(r.dataset.r);
   LS.set('vr_road', a); r.closest('.task').classList.toggle('done', r.checked);
 });
+document.addEventListener('click', e => {
+  if (!e.target.closest('#kCopy')) return;
+  const k = document.getElementById('kOut'); k.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(k.value) : Promise.reject()).then(() => { e.target.textContent = 'Copiée ✓'; }, () => document.execCommand('copy'));
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'kForm') return;
+  e.preventDefault();
+  const msg = document.getElementById('kMsg'); msg.textContent = 'Vérification…';
+  VR.checkAccess(document.getElementById('kIn').value).then(r => {
+    if (r && r.ok && r.d.active) render();
+    else msg.textContent = r && r.status === 401 ? 'Cette clé n’est pas valide.' : (r && r.ok ? 'Aucun abonnement actif pour cette clé.' : 'Vérification impossible, réessaie.');
+  }).catch(() => { msg.textContent = 'Connexion impossible, réessaie.'; });
+}, true);
 document.addEventListener('submit', e => {
   if (e.target.id !== 'jForm') return;
   e.preventDefault();
@@ -164,6 +187,7 @@ document.addEventListener('submit', e => {
   const a = LS.get('vr_journal', []); a.unshift({ t: Date.now(), x }); LS.set('vr_journal', a.slice(0, 200)); render();
 });
 render();
+VR.checkAccess().then(r => { if (r) render(); }).catch(() => {});
 })();
 </script>
 </body>
