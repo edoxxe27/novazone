@@ -174,6 +174,17 @@ body.dark .reviews{background:rgba(255,255,255,.03)}
 .review blockquote{margin:0 0 22px;font:1.18rem/1.55 var(--fh)}
 .T-bold .review blockquote{font-family:var(--fb);font-size:1.05rem}
 .review figcaption{font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rv-sum{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;margin:6px 0 0;color:var(--muted)}
+.rv-sum b{font:500 2.6rem/1 var(--fh);color:var(--ink)}
+.rv-sum .stars{margin:0}
+.rv-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:34px}
+.rv-del{position:absolute;top:10px;right:10px;width:44px;height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-size:1rem}
+form.rv-add{max-width:720px;margin:44px auto 0;text-align:left;padding:28px;border:2px dashed #facc15;background:var(--card);display:grid;gap:14px}
+form.rv-add h3{margin:0;font:500 1.5rem var(--fh)}
+form.rv-add label{display:grid;gap:6px;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+form.rv-add input,form.rv-add select,form.rv-add textarea{font:16px/1.5 var(--fb);letter-spacing:0;text-transform:none;min-height:48px;padding:10px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
+form.rv-add textarea{min-height:110px;resize:vertical}
+@media (min-width:640px){form.rv-add .two{display:grid;grid-template-columns:2fr 1fr;gap:14px}}
 .review figcaption b{color:var(--ink);font-weight:600}
 
 /* Réservation (premium) */
@@ -449,9 +460,27 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   /* Avis d'exemple adaptés au métier — signalés comme tels */
   const RV = VR.REVIEWS[data.t] || VR.REVIEWS.artisan, NM = VR.REVIEW_NAMES;
   const pick = [0, 1, 2].map(i => RV[(h + i) % RV.length]);
-  const reviews = `<section class="block reviews" id="avis"><div class="wrap center"><p class="eyebrow">Ils nous recommandent</p><h2>Ce que disent nos clients</h2>
-    <div class="rv-grid" style="text-align:left">${pick.map((t, i) => `<figure class="review"><div class="stars" role="img" aria-label="5 étoiles sur 5">★★★★★</div><blockquote>${esc(t)}</blockquote><figcaption><b>${esc(NM[(h + i * 5) % NM.length])}</b> · Avis d’exemple</figcaption></figure>`).join('')}</div>
-    <p class="credit">Exemples d’avis pour la maquette : vos vrais avis Google s’afficheront ici.</p></div></section>`;
+  // Vrais avis clients ajoutés en mode modification (stockés dans le lien), sinon avis d'exemple.
+  const cleanRv = arr => (Array.isArray(arr) ? arr : []).slice(0, 20).map(r => r && typeof r === 'object'
+    ? { a: String(r.a || '').trim().slice(0, 60), s: Math.min(5, Math.max(1, Math.round(+r.s) || 5)), t: String(r.t || '').trim().slice(0, 600) } : null).filter(r => r && r.t);
+  let realRv = cleanRv(data.rv);
+  const starTxt = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+  const googleRv = 'https://www.google.com/search?q=' + encodeURIComponent(data.n + ' ' + (data.c || '') + ' avis');
+  const reviewsHtml = () => {
+    const list = realRv.length ? realRv : pick.map((t, i) => ({ a: NM[(h + i * 5) % NM.length], s: 5, t, demo: 1 }));
+    const avg = realRv.length ? realRv.reduce((n, r) => n + r.s, 0) / realRv.length : 0;
+    return `<section class="block reviews" id="avis"><div class="wrap center"><p class="eyebrow">Avis clients</p><h2>Ce que disent nos clients</h2>
+    ${realRv.length ? `<p class="rv-sum"><b>${avg.toFixed(1).replace('.', ',')}</b><span class="stars" role="img" aria-label="${avg.toFixed(1)} sur 5">${starTxt(Math.round(avg))}</span><span>${realRv.length} avis client${realRv.length > 1 ? 's' : ''}</span></p>` : ''}
+    <div class="rv-grid" style="text-align:left">${list.map((r, i) => `<figure class="review">${editing && !r.demo ? `<button class="rv-del" type="button" data-del="${i}" aria-label="Supprimer l’avis de ${esc(r.a || 'ce client')}">✕</button>` : ''}<div class="stars" role="img" aria-label="${r.s} étoiles sur 5">${starTxt(r.s)}</div><blockquote>${esc(r.t)}</blockquote><figcaption><b>${esc(r.a || 'Client')}</b>${r.demo ? ' · Avis d’exemple' : ''}</figcaption></figure>`).join('')}</div>
+    ${realRv.length ? '' : `<p class="credit">Exemples d’avis pour la maquette${editing ? ' : ajoutez les vrais avis de vos clients ci-dessous.' : ' : les vrais avis des clients s’afficheront ici.'}</p>`}
+    <div class="rv-actions"><a class="btn btn-o" href="${esc(googleRv)}" target="_blank" rel="noopener">Laisser un avis sur Google</a></div>
+    ${editing ? `<form class="rv-add" id="rvAdd"><h3>Ajouter un avis client</h3>
+      <div class="two"><label>Nom du client<input name="a" maxlength="60" placeholder="Ex. : Julie M." autocomplete="off"></label>
+      <label>Note<select name="s">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${starTxt(n)} ${n}/5</option>`).join('')}</select></label></div>
+      <label>Avis<textarea name="t" maxlength="600" required placeholder="Ce que le client a dit…"></textarea></label>
+      <button class="btn btn-p" type="submit">Ajouter l’avis</button></form>` : ''}
+    </div></section>`;
+  };
 
   let hoursHtml;
   if (hours) {
@@ -494,9 +523,9 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
     ${HERO[v]()}
     ${strip}
     ${[
-      [premiumHtml, about, services, quoteBand, extra, gallery, reviews, faqHtml, insta],
-      [premiumHtml, extra, about, gallery, quoteBand, services, reviews, insta, faqHtml],
-      [premiumHtml, gallery, about, quoteBand, services, reviews, extra, faqHtml, insta]
+      [premiumHtml, about, services, quoteBand, extra, gallery, faqHtml, insta],
+      [premiumHtml, extra, about, gallery, quoteBand, services, insta, faqHtml],
+      [premiumHtml, gallery, about, quoteBand, services, extra, faqHtml, insta]
     ][v].join('')}
     <section class="block"><div class="wrap hours-grid">
       <div><p class="eyebrow">Horaires</p><h2>Quand nous rendre visite</h2><p class="lead">Les horaires peuvent varier les jours fériés. Un doute ? Un appel suffit.</p></div>
@@ -513,6 +542,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
       </div>
       ${img(own || S(5, 1100), 'rv-img')}
     </div></section>
+    ${reviewsHtml()}
   </main>
   <footer><div class="wrap"><p class="big">${esc(data.n)}</p><div><span>© ${new Date().getFullYear()} ${esc(data.n)}${addr ? ' · ' + esc(addr) : ''}</span><small class="demo-note">Maquette de démonstration — non officielle</small></div></div></footer>
   <nav class="callbar" aria-label="Actions rapides">
@@ -596,9 +626,24 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && el.tagName !== 'P') { e.preventDefault(); el.blur(); } });
     el.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
   });
+  const rerenderRv = () => { const sec = document.getElementById('avis'); if (sec) sec.outerHTML = reviewsHtml(); };
+  document.addEventListener('submit', e => {
+    if (e.target.id !== 'rvAdd') return;
+    e.preventDefault();
+    const f = e.target, t = f.elements.t.value.trim();
+    if (!t) return;
+    if (realRv.length >= 20) { alert('20 avis maximum.'); return; }
+    realRv = cleanRv(realRv.concat([{ a: f.elements.a.value, s: f.elements.s.value, t }]));
+    rerenderRv();
+    document.getElementById('avis').scrollIntoView({ block: 'start' });
+  });
+  document.addEventListener('click', e => {
+    const d = e.target.closest('[data-del]'); if (!d) return;
+    realRv.splice(+d.dataset.del, 1); rerenderRv();
+  });
   const bar = document.createElement('div');
   bar.className = 'editbar';
-  bar.innerHTML = '<p>✏️ <b>Mode modification</b> — clique sur un texte pour le changer.</p><button class="btn" type="button" data-act="photo">Photo du commerce</button><button class="btn" type="button" data-act="link">Générer et copier le lien</button><input readonly aria-label="Nouveau lien">';
+  bar.innerHTML = '<p>✏️ <b>Mode modification</b> — clique sur un texte pour le changer. Avis clients : tout en bas.</p><button class="btn" type="button" data-act="photo">Photo du commerce</button><button class="btn" type="button" data-act="link">Générer et copier le lien</button><input readonly aria-label="Nouveau lien">';
   document.body.appendChild(bar);
   const out = bar.querySelector('input');
   bar.querySelector('[data-act="photo"]').addEventListener('click', () => {
@@ -616,11 +661,12 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
     const a = val('a'); nd.a = (a && a !== 'Adresse à compléter') ? a : (data.a || '');
     const p = val('p'); nd.p = (p && p !== 'Téléphone à compléter') ? p : (data.p || '');
     if (own) nd.ph = own;
+    if (realRv.length) nd.rv = realRv; else delete nd.rv;
     const nx = {};
     Object.keys(DEF).forEach(k => { const t = val(k); if (t && t !== DEF[k]) nx[k] = t; });
     if (Object.keys(nx).length) nd.x = nx;
     const url = new URL('demo.html', location.href).href + '#' + VR.encodeSite(nd);
-    try { if (nd.i) localStorage.setItem('vr_x_' + nd.i, JSON.stringify({ n: nd.n, a: nd.a, p: nd.p, ph: nd.ph || '', x: nd.x || {} })); } catch (err) {}
+    try { if (nd.i) localStorage.setItem('vr_x_' + nd.i, JSON.stringify({ n: nd.n, a: nd.a, p: nd.p, ph: nd.ph || '', x: nd.x || {}, rv: nd.rv || [] })); } catch (err) {}
     out.style.display = 'block'; out.value = url;
     try { await navigator.clipboard.writeText(url); btn.textContent = 'Lien copié ✓'; }
     catch (err) { out.select(); btn.textContent = 'Copie le lien ci-dessous'; }
