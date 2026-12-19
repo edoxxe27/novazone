@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mon plan · VitrineRadar</title>
+<title>Mon plan · Novazone</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#050b1f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,12 +54,13 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
 .empty{text-align:center;padding:70px 0}
 .empty h1{font-size:clamp(2rem,7vw,3.2rem)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.logo-mk{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 10px rgba(62,230,255,.45))}.logo-z{background:linear-gradient(90deg,#3ee6ff,#5b8cff 50%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="logo" href="index.html"><i aria-hidden="true"></i>VitrineRadar</a>
+    <a class="logo" href="index.html"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
     <a class="btn btn-ghost btn-sm" href="index.html">🗺️ La carte</a>
   </header>
   <main id="main"></main>
@@ -131,7 +134,7 @@ function render() {
   <section class="card"><p class="kick">Abonnement</p>
     <p>${pro ? `Formule <b>${esc(proPlan ? proPlan.name : pro.plan)}</b> active jusqu’au ${esc(new Date(pro.until).toLocaleDateString('fr-FR'))}.` : `Plan gratuit : ${VR.FREE_LIMIT} commerces débloqués par ville.`}</p>
     <div class="row"><a class="btn ${pro ? 'btn-ghost' : 'btn-main'}" href="index.html#tarifs">${pro ? 'Voir les formules' : 'Débloquer toute ma ville'}</a>
-    ${/^https:\/\/billing\.stripe\.com\//.test(VR.PORTAL) ? `<a class="btn btn-ghost" href="${esc(VR.PORTAL)}" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a>` : (VR.LEGAL.email ? `<a class="btn btn-ghost" href="mailto:${esc(VR.LEGAL.email)}?subject=${encodeURIComponent('Résilier mon abonnement VitrineRadar')}">Gérer ou résilier mon abonnement</a>` : '')}</div>
+    ${/^https:\/\/billing\.stripe\.com\//.test(VR.PORTAL) ? `<a class="btn btn-ghost" href="${esc(VR.PORTAL)}" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a>` : (VR.LEGAL.email ? `<a class="btn btn-ghost" href="mailto:${esc(VR.LEGAL.email)}?subject=${encodeURIComponent('Résilier mon abonnement Novazone')}">Gérer ou résilier mon abonnement</a>` : '')}</div>
     <p class="fine">Pour résilier, utilise ce bouton ou le lien « Gérer l’abonnement » des e-mails de Stripe. La résiliation prend effet à la fin de la période déjà payée.</p>
   </section>
   <section class="card"><p class="kick">Mes réglages</p>

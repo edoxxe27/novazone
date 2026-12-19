@@ -1,4 +1,4 @@
-/* VitrineRadar — métiers, correspondance OSM, encodage des maquettes.
+/* Novazone — métiers, correspondance OSM, encodage des maquettes.
    Partagé par index.html et demo.html. */
 (function (g) {
   'use strict';

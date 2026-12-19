@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>VitrineRadar — trouve les commerces sans site internet</title>
+<title>Novazone — trouve les commerces sans site internet</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+
 <meta name="description" content="Repère les commerces de ta ville qui n'ont pas de site internet, génère leur maquette en un clic et vends-leur leur site vitrine.">
 <meta name="theme-color" content="#050b1f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -374,6 +376,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
   .marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
   .sat{display:none}
 }
+.logo-mk{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 10px rgba(62,230,255,.45))}.logo-z{background:linear-gradient(90deg,#3ee6ff,#5b8cff 50%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 </head>
 <body>
@@ -383,7 +386,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <!-- ================= ACCUEIL ================= -->
 <div id="home" class="layer">
   <header class="nav"><div class="wrap">
-    <a class="logo" href="#top" aria-label="VitrineRadar, accueil"><span class="logo-dot" aria-hidden="true"></span>VitrineRadar</a>
+    <a class="logo" href="#top" aria-label="Novazone, accueil"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a>
     </nav>
@@ -396,7 +399,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       <div class="wrap">
         <p class="tag"><i aria-hidden="true"></i>Données ouvertes OpenStreetMap · 10 pays francophones</p>
         <h1>Trouve les commerces sans site. <em>Vends-leur le leur.</em></h1>
-        <p class="sub">VitrineRadar repère les commerces indépendants de ta ville qui n'ont pas de site internet, et leur prépare une maquette à leur nom. Tu n'as plus qu'à passer la porte.</p>
+        <p class="sub">Novazone repère les commerces indépendants de ta ville qui n'ont pas de site internet, et leur prépare une maquette à leur nom. Tu n'as plus qu'à passer la porte.</p>
         <div class="hero-cta">
           <button class="btn btn-main js-scan" type="button">📡 Mon plan gratuit · 1 min</button>
           <button class="btn btn-ghost" id="resume" type="button"></button>
@@ -454,7 +457,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
             <p>Les seuils et taux changent : vérifie-les sur le site officiel de l'URSSAF ou auprès de ta CCI. En Belgique, en Suisse, au Canada, au Maghreb ou en Afrique de l'Ouest, les règles sont différentes : renseigne-toi auprès des organismes locaux. Ceci n'est pas un conseil juridique ou fiscal.</p></div></details>
           <details><summary>Les données sont-elles fiables ?</summary><div class="a">
             <p>Les données viennent d'<b>OpenStreetMap</b>, une carte collaborative. Elles sont souvent excellentes, mais un commerce peut avoir fermé, changé de nom, ou avoir un site qui n'a pas été renseigné sur la carte.</p>
-            <p>Pour ne garder que les commerces vraiment sans site, VitrineRadar écarte aussi les chaînes, toute trace de site sur la carte, les adresses e-mail à leur propre nom de domaine, puis teste automatiquement les noms de domaine les plus probables (par exemple <i>nom-du-commerce.fr</i>). Les commerces écartés restent visibles dans l'onglet « Écartés ».</p>
+            <p>Pour ne garder que les commerces vraiment sans site, Novazone écarte aussi les chaînes, toute trace de site sur la carte, les adresses e-mail à leur propre nom de domaine, puis teste automatiquement les noms de domaine les plus probables (par exemple <i>nom-du-commerce.fr</i>). Les commerces écartés restent visibles dans l'onglet « Écartés ».</p>
             <p>Aucune vérification automatique n'est parfaite : avant de contacter quelqu'un, utilise le bouton <b>« Vérifier sur Google »</b> de la fiche. Et si tu trouves une erreur, tu peux toi-même corriger OpenStreetMap : tout le monde en profite.</p></div></details>
           <details><summary>Ai-je le droit de prospecter par e-mail ?</summary><div class="a">
             <p>En France, la prospection par e-mail <b>entre professionnels</b> est autorisée sans accord préalable si le message concerne l'activité de la personne (un site pour son commerce, par exemple). Tu dois toujours : te présenter clairement, expliquer pourquoi tu écris, et proposer un moyen simple de ne plus être contacté (réponse « STOP »). Respecte immédiatement les demandes de désinscription.</p>
@@ -538,7 +541,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 </div>
 
 <footer class="foot layer"><div class="wrap">
-  <div><a class="logo" href="#top"><span class="logo-dot" aria-hidden="true"></span>VitrineRadar</a><p style="margin-top:10px">Un outil pour aider les créateurs de sites à rencontrer les commerces de leur quartier.</p></div>
+  <div><a class="logo" href="#top"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a><p style="margin-top:10px">Un outil pour aider les créateurs de sites à rencontrer les commerces de leur quartier.</p></div>
   <div>
     <p>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>, disponibles sous licence ODbL. Recherche via Nominatim, Photon (Komoot) et l'API Overpass.</p>
     <p>Imagerie satellite : © <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> World Imagery — Esri, Maxar, Earthstar Geographics et la communauté des utilisateurs SIG. Noms de lieux © Esri.</p>

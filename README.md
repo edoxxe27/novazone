@@ -1,4 +1,4 @@
-# VitrineRadar
+# Novazone
 
 Site statique (HTML/CSS/JS, sans framework) pour trouver les commerces locaux sans site internet et leur proposer un site vitrine.
 
