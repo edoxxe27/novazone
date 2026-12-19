@@ -542,9 +542,9 @@
   // Liens de paiement Stripe (Payment Links) : à coller ici une fois créés dans le tableau de bord Stripe.
   // Dans Stripe, régler la redirection après paiement sur : <site>/index.html?paye=<id de la formule>
   const PLANS = [
-    { id: 'mois', name: 'Éclaireur', months: 1, price: 14.9, per: '/ mois', note: 'Sans engagement', link: '' },
-    { id: 'trimestre', name: 'Prospecteur', months: 3, price: 34.9, per: '/ 3 mois', note: 'soit 11,63 € / mois', link: '', best: true },
-    { id: 'annee', name: 'Agence', months: 12, price: 99, per: '/ an', note: 'soit 8,25 € / mois', link: '' }
+    { id: 'mois', name: 'Éclaireur', months: 1, price: 14.9, per: '/ mois', note: 'Sans engagement', link: 'https://buy.stripe.com/8x2fZ9dLDbCJ2LX41lb7y03' },
+    { id: 'trimestre', name: 'Prospecteur', months: 3, price: 34.9, per: '/ 3 mois', note: 'soit 11,63 € / mois', link: 'https://buy.stripe.com/eVqaEP6jb8qxeuF9lFb7y04', best: true },
+    { id: 'annee', name: 'Agence', months: 12, price: 99, per: '/ an', note: 'soit 8,25 € / mois', link: 'https://buy.stripe.com/28E00b4b3dKRfyJ1Tdb7y05' }
   ];
   const FREE_LIMIT = 3; // fiches débloquées par ville avec le plan gratuit
 
