@@ -1,8 +1,8 @@
-// Novazone — vérification des abonnements (Cloudflare Worker).
-// Secrets à définir dans Cloudflare : STRIPE_KEY (clé restreinte Stripe, lecture seule :
+// Novazone — vérification des abonnements (fonctions Vercel api/claim.js et api/status.js).
+// Variables d'environnement Vercel : STRIPE_KEY (clé restreinte Stripe, lecture seule :
 // Checkout Sessions, Customers, Subscriptions) et SIGNING_SECRET (longue chaîne aléatoire).
-// POST /claim  {session_id}  → après paiement : vérifie la session Stripe, renvoie la clé d'accès
-// POST /status {key}         → à chaque visite : renvoie l'état réel de l'abonnement
+// POST /api/claim  {session_id}  → après paiement : vérifie la session Stripe, renvoie la clé d'accès
+// POST /api/status {key}       → à chaque visite : renvoie l'état réel de l'abonnement
 
 const ORIGINS = ['https://edoxxe27.github.io'];
 const PRICES = { // prix Stripe → formule du site
@@ -48,7 +48,7 @@ async function subStatus(env, cus) {
   return best ? { active: true, plan: best.plan, until: best.end * 1000, cancel: best.cancel } : { active: false };
 }
 
-async function handle(req, env) {
+export async function handle(req, env, route) {
   const origin = req.headers.get('Origin') || '';
   const cors = {
     'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
@@ -61,9 +61,8 @@ async function handle(req, env) {
   if (req.method !== 'POST') return out({ error: 'method' }, 405);
   if (!env.STRIPE_KEY || !env.SIGNING_SECRET) return out({ error: 'config' }, 500);
   let body; try { body = await req.json(); } catch (e) { return out({ error: 'json' }, 400); }
-  const path = new URL(req.url).pathname.replace(/\/+$/, '');
   try {
-    if (path === '/claim') {
+    if (route === 'claim') {
       const id = String(body.session_id || '');
       if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(id)) return out({ error: 'session' }, 400);
       const s = await stripe(env, 'checkout/sessions/' + id);
@@ -72,7 +71,7 @@ async function handle(req, env) {
       const cus = typeof s.customer === 'string' ? s.customer : s.customer.id;
       return out({ key: await makeKey(cus, env.SIGNING_SECRET), ...(await subStatus(env, cus)) });
     }
-    if (path === '/status') {
+    if (route === 'status') {
       const cus = await readKey(body.key, env.SIGNING_SECRET);
       if (!cus) return out({ error: 'key' }, 401);
       return out(await subStatus(env, cus));
@@ -83,4 +82,3 @@ async function handle(req, env) {
   }
 }
 
-export default { fetch: handle };

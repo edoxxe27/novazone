@@ -573,7 +573,7 @@
     return { price, ratio, goal, sales, perWeek, weeks, monthsToGoal: Math.max(1, Math.ceil(sales * ratio / (perWeek * 4))) };
   }
 
-  // Adresse du serveur de vérification (api/worker.js sur Cloudflare). Vide = ancien mode, sans vérification.
+  // Adresse des fonctions de vérification Vercel, terminée par /api (ex. https://novazone.vercel.app/api). Vide = ancien mode, sans vérification.
   const API = '';
   // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.
   function proStatus() {

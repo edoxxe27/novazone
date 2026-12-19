@@ -30,12 +30,12 @@ Données © contributeurs OpenStreetMap (ODbL). Imagerie satellite © Esri.
 
 ## Vérification des abonnements (serveur)
 
-`api/worker.js` est un Cloudflare Worker (gratuit) qui demande à Stripe si un abonnement est actif.
+`api/claim.js` et `api/status.js` sont des fonctions Vercel (gratuites) qui demandent à Stripe si un abonnement est actif ; la logique est dans `api/_core.js`.
 Tant que `API` est vide dans `trades.js`, le site garde l'ancien mode (`?paye=` débloque sans vérifier).
 
-1. Cloudflare → Workers → créer un Worker, coller `api/worker.js`, déployer.
-2. Secrets du Worker : `STRIPE_KEY` (clé restreinte Stripe en lecture : Checkout Sessions, Subscriptions, Products) et `SIGNING_SECRET` (chaîne aléatoire d'au moins 40 caractères).
+1. Vercel → importer le dépôt GitHub `novazone` (preset « Other », sans commande de build), déployer.
+2. Variables d'environnement Vercel : `STRIPE_KEY` (clé restreinte Stripe en lecture : Checkout Sessions, Subscriptions, Products) et `SIGNING_SECRET` (chaîne aléatoire d'au moins 40 caractères), puis redéployer.
 3. Redirection des 3 liens de paiement : `…/index.html?paye=<formule>&session_id={CHECKOUT_SESSION_ID}`.
-4. Mettre l'adresse du Worker dans `API` (`trades.js`).
+4. Mettre `https://<projet>.vercel.app/api` dans `API` (`trades.js`).
 
-Après paiement, le site échange la session Stripe contre une clé d'accès (valable 48 h après l'achat), affichée dans « Mon plan ». À chaque visite, il revérifie l'abonnement. Tests : `node api/worker.test.mjs`.
+Après paiement, le site échange la session Stripe contre une clé d'accès (valable 48 h après l'achat), affichée dans « Mon plan ». À chaque visite, il revérifie l'abonnement. Tests : `node api/_core.test.mjs`.

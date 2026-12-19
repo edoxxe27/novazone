@@ -1,5 +1,6 @@
 import assert from 'node:assert';
-import w from './worker.js';
+import { handle } from './_core.js';
+const w = { fetch: (req, env) => handle(req, env, new URL(req.url).pathname.split('/').pop()) };
 const env = { STRIPE_KEY: 'rk_test', SIGNING_SECRET: 'x'.repeat(40) };
 const now = Math.floor(Date.now()/1000);
 const DB = {
