@@ -546,6 +546,18 @@
     { id: 'trimestre', name: 'Prospecteur', months: 3, price: 34.9, per: '/ 3 mois', note: 'soit 11,63 € / mois', link: 'https://buy.stripe.com/eVqaEP6jb8qxeuF9lFb7y04', best: true },
     { id: 'annee', name: 'Agence', months: 12, price: 99, per: '/ an', note: 'soit 8,25 € / mois', link: 'https://buy.stripe.com/28E00b4b3dKRfyJ1Tdb7y05' }
   ];
+  // Informations légales affichées sur legal.html : à compléter (une valeur vide s'affiche « à compléter »).
+  const LEGAL = {
+    editeur: '',          // Prénom Nom (ou raison sociale)
+    statut: 'Entrepreneur individuel (micro-entreprise)',
+    siret: '',
+    adresse: '',          // adresse de domiciliation
+    email: '',            // e-mail de contact affiché publiquement
+    mediateur: '',        // nom et site du médiateur de la consommation choisi
+    maj: '19 décembre 2026'
+  };
+  // Lien du portail client Stripe (Paramètres > Facturation > Portail client > lien de connexion), pour gérer ou résilier.
+  const PORTAL = '';
   const FREE_LIMIT = 3; // fiches débloquées par ville avec le plan gratuit
 
   // Plan perso calculé à partir des réponses au questionnaire. Pures estimations, aucun revenu garanti.
@@ -566,6 +578,6 @@
     try { const p = JSON.parse(localStorage.getItem('vr_pro') || 'null'); return p && p.until > Date.now() ? p : null; } catch (e) { return null; }
   }
 
-  g.VR = { PLANS, FREE_LIMIT, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -360,6 +360,9 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 .plan .btn{margin-top:auto}
 .perks{list-style:none;margin:0;padding:0;display:grid;gap:6px;color:var(--muted);font-size:.93rem}
 .perks li::before{content:"✓ ";color:var(--green);font-weight:700}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);font-size:.92rem;color:var(--muted);cursor:pointer}
+.consent input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--yellow);cursor:pointer}
+.consent.need{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(250,204,21,.25)}
 .trust{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:.88rem;margin:0;padding:0;list-style:none}
 .pitem.locked .open b{filter:blur(5px);user-select:none}
 .lockcard{border:1px dashed var(--yellow);border-radius:14px;padding:16px;text-align:center;background:rgba(250,204,21,.06)}
@@ -540,6 +543,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
     <p>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>, disponibles sous licence ODbL. Recherche via Nominatim, Photon (Komoot) et l'API Overpass.</p>
     <p>Imagerie satellite : © <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> World Imagery — Esri, Maxar, Earthstar Geographics et la communauté des utilisateurs SIG. Noms de lieux © Esri.</p>
     <p>Carte : <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>. Les maquettes générées sont des démonstrations non officielles. Aucun revenu n'est garanti.</p>
+    <p><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a> · <a href="plan.html">Mon plan</a></p>
   </div>
 </div></footer>
 
@@ -621,6 +625,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <dialog id="payDlg" class="pay" aria-labelledby="payTitle"><div class="dlg-in">
   <div class="dlg-head"><div><p class="kick" style="margin:0 0 6px">Débloque ta ville</p><h2 id="payTitle">Choisis ta formule</h2></div><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
   <p class="lead" id="payLead" style="font-size:1rem">Le plan gratuit te montre 3 commerces par ville. Une formule débloque tous les autres, dans toutes les villes.</p>
+  <label class="consent"><input type="checkbox" id="payOk"><span>J’accepte les <a href="legal.html#cgv" target="_blank" rel="noopener">conditions générales de vente</a>. Je demande l’accès immédiat au service et je reconnais perdre mon droit de rétractation dès cet accès.</span></label>
   <div class="plans" id="plans"></div>
   <ul class="trust"><li>🔒 Paiement sécurisé par Stripe</li><li>⚡ Accès immédiat</li><li>↩︎ Résiliable à tout moment</li></ul>
   <p class="status-msg" id="payMsg" role="status"></p>
@@ -646,7 +651,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=3"></script>
+<script src="trades.js?v=4"></script>
 <script>
 (function () {
 'use strict';
@@ -1733,8 +1738,16 @@ function openPay() {
   openDlg(payDlg);
 }
 $('#plans').addEventListener('click', e => {
-  if (e.target.closest('[data-plan]')) $('#payMsg').textContent = 'Le paiement en ligne ouvre très bientôt. Reviens dans quelques jours !';
+  const choice = e.target.closest('.plan .btn'); if (!choice) return;
+  if (!$('#payOk').checked) {
+    e.preventDefault();
+    $('.consent').classList.add('need'); $('#payOk').focus();
+    $('#payMsg').textContent = 'Coche d’abord la case des conditions pour continuer vers le paiement.';
+    return;
+  }
+  if (choice.matches('[data-plan]')) $('#payMsg').textContent = 'Le paiement en ligne ouvre très bientôt. Reviens dans quelques jours !';
 });
+$('#payOk').addEventListener('change', () => { $('.consent').classList.remove('need'); $('#payMsg').textContent = ''; });
 (function () {
   const u = new URL(location.href), pl = VR.PLANS.find(p => p.id === u.searchParams.get('paye'));
   if (pl) {
