@@ -309,6 +309,32 @@ section.s::before{content:"";position:absolute;top:0;left:8%;right:8%;height:1px
 .svc span{flex:none;font:500 10px var(--fm);color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
 .gcap{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:12px 6px 0}
 .gcap span{font-family:var(--fm);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
+.site-nav{display:flex;align-items:center;gap:10px;padding:10px 14px;background:color-mix(in srgb,var(--bgc) 92%,#000);color:var(--pc);font-size:13px}
+.site-nav b{font-family:var(--hf),Georgia,serif;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.site-nav i{margin-left:auto;display:flex;gap:4px}.site-nav i::before,.site-nav i::after{content:"";width:16px;height:2px;border-radius:2px;background:currentColor;opacity:.45}
+.site-nav span{flex:none;background:var(--pc);color:#fff;font:700 9px var(--fb);padding:5px 10px;border-radius:99px}
+.v0 .site-nav span{border-radius:0}.v2 .site-nav span{background:none;color:var(--pc);border-bottom:1.5px solid var(--pc);border-radius:0;padding:3px 0}
+.dark-t .site-nav{background:#0e0e10;color:#f4f1ea}
+.shot b{font-family:var(--hf),Georgia,'Times New Roman',serif}
+.meta{display:flex;align-items:center;gap:10px;padding:10px 14px;font:500 10.5px var(--fb);color:var(--muted);border-top:1px solid rgba(255,255,255,.06)}
+.meta .st{color:#ffd35a;letter-spacing:1px}.meta .op{margin-left:auto;display:flex;align-items:center;gap:5px;color:#7ee2b8}
+.meta .op::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.gcard .scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 0 45%,rgba(94,234,212,.16) 50%,transparent 55% 100%);background-size:100% 220%;opacity:0;transition:opacity .3s}
+.gcard:hover .scan{opacity:1;animation:scanl 1.6s linear infinite}
+@keyframes scanl{from{background-position:0 100%}to{background-position:0 -120%}}
+.gcap .open-hint{color:var(--yellow)}
+/* Aperçu en direct */
+dialog.pv{width:min(1100px,calc(100vw - 16px));height:calc(100dvh - 16px);max-height:none;background:rgba(6,12,32,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.pv .dlg-in{height:100%;display:flex;flex-direction:column;gap:12px;padding:14px}
+.pv .dlg-head{margin:0;align-items:center}
+.pv .dlg-head h2{font-size:1.15rem}.pv .dlg-head small{display:block;font:500 .7rem var(--fm);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pv-bar{display:flex;flex-wrap:wrap;gap:8px}
+.pv-bar .btn{flex:1 1 auto}
+.pv-stage{flex:1;min-height:0;display:flex;justify-content:center;gap:24px;align-items:stretch}
+.phone{position:relative;width:min(100%,400px);border-radius:44px;padding:34px 12px 14px;background:linear-gradient(145deg,#2a3150,#0c1022);box-shadow:0 0 0 1px rgba(160,190,255,.25),0 40px 90px rgba(0,0,0,.6),0 0 70px rgba(79,140,255,.18)}
+.phone::before{content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);width:80px;height:14px;border-radius:99px;background:#05070f;z-index:2}
+.phone iframe{width:100%;height:100%;border:0;border-radius:34px;background:#fff;display:block}
+@media (max-width:699px){.phone{width:100%;border-radius:0;padding:0;background:none;box-shadow:none}.phone::before{display:none}.phone iframe{border-radius:14px}}
 /* ---------- Questionnaire / plan / abonnement ---------- */
 .quiz .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:0 0 18px}
 .quiz .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--yellow));transition:width .35s ease}
@@ -573,6 +599,17 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
   </div>
 </div></dialog>
 
+<!-- Dialogue : aperçu en direct d'un exemple -->
+<dialog id="pvDlg" class="pv" aria-labelledby="pvTitle"><div class="dlg-in">
+  <div class="dlg-head"><div style="min-width:0"><small id="pvSub"></small><h2 id="pvTitle"></h2></div><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
+  <div class="pv-bar">
+    <button class="btn btn-ghost btn-sm" type="button" id="pvStyle"></button>
+    <button class="btn btn-ghost btn-sm" type="button" id="pvPrem" aria-pressed="false"></button>
+    <a class="btn btn-main btn-sm" id="pvOpen" target="_blank" rel="noopener">Plein écran ↗</a>
+  </div>
+  <div class="pv-stage"><div class="phone"><iframe id="pvFrame" title="Aperçu de la maquette" loading="lazy"></iframe></div></div>
+</div></dialog>
+
 <!-- Dialogue : questionnaire du plan gratuit -->
 <dialog id="quizDlg" class="quiz" aria-labelledby="qTitle"><div class="dlg-in">
   <div class="dlg-head"><p class="kick" style="margin:0">Ton plan gratuit</p><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
@@ -609,7 +646,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js"></script>
+<script src="trades.js?v=3"></script>
 <script>
 (function () {
 'use strict';
@@ -721,24 +758,63 @@ const SAMPLES = [
 function demoUrl(d) { return new URL('demo.html', location.href).href + '#' + VR.encodeSite(d); }
 (function gallery() {
   const STYLE = ['Cinéma', 'Galerie', 'Éditorial'];
+  const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const dataOf = (s, i) => ({ n: s[0], t: s[1], c: s[2], a: (12 + i * 7) + ' rue du Marché', h: 'Mo-Fr 09:00-12:30,14:00-19:00; Sa 09:00-18:00; Su off', p: '01 02 03 04 05', s: i % 3, pr: i % 4 === 1 ? 1 : 0 });
+  const fam = t => (t.fonts && t.fonts[0] || '').split(':')[0];
   const card = (s, i, dup) => {
-    const t = TR[s[1]], v = i % 3, pr = i % 4 === 1;
-    const d = { n: s[0], t: s[1], c: s[2], a: (12 + i * 7) + ' rue du Marché', h: 'Mo-Fr 09:00-12:30,14:00-19:00; Sa 09:00-18:00; Su off', p: '01 02 03 04 05', s: v, pr: pr ? 1 : 0 };
+    const t = TR[s[1]], d = dataOf(s, i), v = d.s, pr = d.pr;
     const [P, A, BG] = VR.paletteFor(t, v);
     const pool = VR.PHOTOS[s[1]] || VR.PHOTOS.artisan;
     const photo = VR.photoUrl(pool[(VR.hashStr('photos' + s[0]) + v * 2) % pool.length], 700); // même photo que le héros de la maquette
-    return `<a class="gcard v${v}" href="${esc(demoUrl(d))}" target="_blank" rel="noopener" ${dup ? 'aria-hidden="true" tabindex="-1"' : `aria-label="${esc(s[0] + ', ' + t.label + ' à ' + s[2] + ', style ' + STYLE[v] + (pr ? ', premium' : '') + '. Ouvrir la maquette')}"`} style="--pc:${P};--sc:${A};--bgc:${BG}">
+    const hsh = VR.hashStr('avis' + s[0]), note = (4.6 + (hsh % 4) / 10).toFixed(1).replace('.', ','), nb = 38 + hsh % 170;
+    const today = DAYS[new Date().getDay()], open = today !== 'Su';
+    return `<a class="gcard v${v}${t.dark ? ' dark-t' : ''}" data-i="${i}" href="${esc(demoUrl(d))}" target="_blank" rel="noopener" ${dup ? 'aria-hidden="true" tabindex="-1"' : `aria-label="${esc(s[0] + ', ' + t.label + ' à ' + s[2] + ', style ' + STYLE[v] + (pr ? ', premium' : '') + '. Voir l’aperçu')}"`} style="--pc:${P};--sc:${A};--bgc:${BG};--hf:'${esc(fam(t))}'">
       <div class="screen"><div class="chrome"><i></i><i></i><i></i><span>${esc(slug(s[0]))}.fr</span>${pr ? '<em>Premium</em>' : ''}</div>
+      <div class="site-nav"><b>${esc(s[0])}</b><i></i><span>${esc(pr ? 'Réserver' : 'Appeler')}</span></div>
       <div class="shot"><img src="${esc(photo)}" alt="" loading="lazy" decoding="async"><div class="ov"></div>
         <div class="txt"><small>${esc(t.label)} · ${esc(s[2])}</small><b>${esc(s[0])}</b><p>${esc(t.slogan)}</p><span class="cta">${esc(t.cta)}</span></div></div>
-      <div class="svc">${t.services.map(x => `<span>${esc(x.t)}</span>`).join('')}</div></div>
-      <div class="gcap"><b>${esc(t.icon)} ${esc(t.label)}</b><span>Style ${STYLE[v]} ↗</span></div></a>`;
+      <div class="meta"><span class="st" aria-hidden="true">★★★★★</span><span>${note} · ${nb} avis</span><span class="op">${open ? 'Ouvert aujourd’hui' : 'Fermé le dimanche'}</span></div>
+      <div class="svc">${t.services.map(x => `<span>${esc(x.t)}</span>`).join('')}</div><span class="scan" aria-hidden="true"></span></div>
+      <div class="gcap"><b>${esc(t.icon)} ${esc(t.label)}</b><span>Style ${STYLE[v]} · <span class="open-hint">aperçu ↗</span></span></div></a>`;
   };
   const row = (list, off) => list.map((s, i) => card(s, i + off, false)).join('') + (reduceMotion ? '' : list.map((s, i) => card(s, i + off, true)).join(''));
   $('#track').innerHTML = row(SAMPLES.slice(0, 10), 0);
   $('#track2').innerHTML = row(SAMPLES.slice(10), 10);
-  // Photo bloquée ou absente : on garde le fond aux couleurs du métier.
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.shot')) e.target.style.visibility = 'hidden'; }, true);
+
+  // Polices des métiers : chargées seulement quand la galerie approche de l'écran.
+  const io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    const fams = [...new Set(SAMPLES.map(s => TR[s[1]].fonts && TR[s[1]].fonts[0]).filter(Boolean))];
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?' + fams.map(f => 'family=' + f.replace(/ /g, '+')).join('&') + '&display=swap';
+    document.head.appendChild(l);
+  }, { rootMargin: '600px' });
+  io.observe($('#exemples'));
+
+  // Aperçu en direct dans un téléphone, avec Style et Premium.
+  const pv = $('#pvDlg'); let pd = null;
+  function showPv() {
+    const t = TR[pd.t], url = demoUrl(pd);
+    $('#pvTitle').textContent = pd.n;
+    $('#pvSub').textContent = t.label + ' · ' + pd.c + ' · exemple fictif';
+    $('#pvStyle').textContent = '🎨 Style ' + (pd.s + 1) + '/3 · ' + STYLE[pd.s];
+    $('#pvPrem').textContent = pd.pr ? '✦ Premium activé' : '✦ Voir en premium';
+    $('#pvPrem').setAttribute('aria-pressed', String(!!pd.pr));
+    $('#pvOpen').href = url;
+    $('#pvFrame').src = url;
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.gcard');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    const i = +a.dataset.i; pd = dataOf(SAMPLES[i], i);
+    showPv(); openDlg(pv);
+  });
+  $('#pvStyle').addEventListener('click', () => { pd.s = (pd.s + 1) % 3; showPv(); });
+  $('#pvPrem').addEventListener('click', () => { pd.pr = pd.pr ? 0 : 1; showPv(); });
+  pv.addEventListener('close', () => { $('#pvFrame').src = 'about:blank'; });
 })();
 addEventListener('scroll', () => $('.nav').classList.toggle('solid', scrollY > 40), { passive: true });
 
