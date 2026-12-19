@@ -25,5 +25,5 @@ Données © contributeurs OpenStreetMap (ODbL). Imagerie satellite © Esri.
 - **Questionnaire** (6 questions + « comment nous as-tu connus ») → plan perso calculé (`VR.planCalc` dans `trades.js`).
 - **Plan gratuit** : 3 commerces débloqués par ville, les autres sont verrouillés.
 - **Mon plan** (`plan.html`) : objectif, compteur du jour, feuille de route, journal.
-- **Formules** : `VR.PLANS` dans `trades.js`. Colle le lien Stripe Payment Link de chaque formule dans `link`, et règle la redirection après paiement sur `https://edoxxe27.github.io/vitrineradar/index.html?paye=<id>`.
+- **Formules** : `VR.PLANS` dans `trades.js`. Colle le lien Stripe Payment Link de chaque formule dans `link`, et règle la redirection après paiement sur `https://edoxxe27.github.io/novazone/index.html?paye=<id>`.
 - Limite : l'accès payant est vérifié dans le navigateur seulement. Pour un vrai SaaS, il faut des comptes et un webhook Stripe côté serveur.
