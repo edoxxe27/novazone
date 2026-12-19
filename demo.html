@@ -334,8 +334,9 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   const editing = /[?&]edit=1\b/.test(location.search);
   const bold = ['workshop', 'energy'].includes(L) || data.t === 'tatoueur';
   /* Chaque commerce a sa propre combinaison : composition, typographie, ambiance, photos */
-  const AMB = trade.dark ? ['dark', 'color', 'dark'] : ['ivory', 'dark', 'color'];
-  const amb = AMB[(hh('ambiance') + v) % 3];
+  // moitié des sites clairs, l'autre moitié sombre ou à la couleur du commerce
+  const AMB = trade.dark ? ['dark', 'color', 'dark', 'color'] : ['ivory', 'dark', 'ivory', 'color'];
+  const amb = AMB[(hh('ambiance') + v) % 4];
   const dark = amb !== 'ivory';
   const MOTION = { atelier: 'warm', menu: 'warm', workshop: 'energetic', energy: 'energetic' };
   const SERIF = [['Cormorant Garamond:wght@500;600', 'Jost'], ['Playfair Display:wght@500;600', 'Manrope'], ['Bodoni Moda:wght@500;600', 'Inter'],
