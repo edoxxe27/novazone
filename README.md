@@ -34,7 +34,7 @@ Données © contributeurs OpenStreetMap (ODbL). Imagerie satellite © Esri.
 Tant que `API` est vide dans `trades.js`, le site garde l'ancien mode (`?paye=` débloque sans vérifier).
 
 1. Vercel → importer le dépôt GitHub `novazone` (preset « Other », sans commande de build), déployer.
-2. Variables d'environnement Vercel : `STRIPE_KEY` (clé restreinte Stripe en lecture : Checkout Sessions, Subscriptions, Products) et `SIGNING_SECRET` (chaîne aléatoire d'au moins 40 caractères), puis redéployer.
+2. Variables d'environnement Vercel : `STRIPE_KEY` (clé restreinte Stripe en lecture : Checkout Sessions, Subscriptions, Products) et, facultatif, `SIGNING_SECRET` (chaîne aléatoire d'au moins 40 caractères ; sans lui, les clés d'accès sont signées avec `STRIPE_KEY`), puis redéployer.
 3. Redirection des 3 liens de paiement : `…/index.html?paye=<formule>&session_id={CHECKOUT_SESSION_ID}`.
 4. Mettre `https://<projet>.vercel.app/api` dans `API` (`trades.js`).
 

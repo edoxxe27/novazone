@@ -1,6 +1,7 @@
 // Novazone — vérification des abonnements (fonctions Vercel api/claim.js et api/status.js).
 // Variables d'environnement Vercel : STRIPE_KEY (clé restreinte Stripe, lecture seule :
-// Checkout Sessions, Customers, Subscriptions) et SIGNING_SECRET (longue chaîne aléatoire).
+// Checkout Sessions, Products, Subscriptions). SIGNING_SECRET (chaîne aléatoire) est facultatif :
+// sans lui, les clés d'accès sont signées avec STRIPE_KEY et changer cette clé Stripe les invalide.
 // POST /api/claim  {session_id}  → après paiement : vérifie la session Stripe, renvoie la clé d'accès
 // POST /api/status {key}       → à chaque visite : renvoie l'état réel de l'abonnement
 
@@ -59,7 +60,8 @@ export async function handle(req, env, route) {
   const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'content-type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return out({ error: 'method' }, 405);
-  if (!env.STRIPE_KEY || !env.SIGNING_SECRET) return out({ error: 'config' }, 500);
+  if (!env.STRIPE_KEY) return out({ error: 'config' }, 500);
+  const secret = env.SIGNING_SECRET || env.STRIPE_KEY;
   let body; try { body = await req.json(); } catch (e) { return out({ error: 'json' }, 400); }
   try {
     if (route === 'claim') {
@@ -69,10 +71,10 @@ export async function handle(req, env, route) {
       if (s.status !== 'complete' || s.mode !== 'subscription' || !s.customer) return out({ error: 'unpaid' }, 402);
       if (Date.now() / 1000 - s.created > CLAIM_WINDOW) return out({ error: 'expired' }, 410);
       const cus = typeof s.customer === 'string' ? s.customer : s.customer.id;
-      return out({ key: await makeKey(cus, env.SIGNING_SECRET), ...(await subStatus(env, cus)) });
+      return out({ key: await makeKey(cus, secret), ...(await subStatus(env, cus)) });
     }
     if (route === 'status') {
-      const cus = await readKey(body.key, env.SIGNING_SECRET);
+      const cus = await readKey(body.key, secret);
       if (!cus) return out({ error: 'key' }, 401);
       return out(await subStatus(env, cus));
     }
