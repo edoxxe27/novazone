@@ -405,7 +405,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <h1>Trouve les commerces sans site. <em>Vends-leur le leur.</em></h1>
         <p class="sub">Novazone repère les commerces indépendants de ta ville qui n'ont pas de site internet, et leur prépare une maquette à leur nom. Tu n'as plus qu'à passer la porte.</p>
         <div class="hero-cta">
-          <button class="btn btn-main js-scan" type="button">📡 Mon plan gratuit · 1 min</button>
+          <button class="btn btn-main js-scan js-plancta" type="button">📡 Mon plan gratuit · 1 min</button>
           <button class="btn btn-ghost" id="resume" type="button"></button>
         </div>
         <div class="stats" aria-label="Chiffres clés">
@@ -477,7 +477,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <p class="kick">C'est parti</p>
         <h2 class="big">Ton plan gratuit, calculé pour toi.</h2>
         <p class="lead" style="margin:0 auto 26px">7 questions sur ton temps, ton objectif et ta ville. On te dit combien de commerces contacter par semaine, puis on te montre les premiers de ta ville.</p>
-        <button class="btn btn-main js-scan" type="button" style="min-height:58px;padding:0 30px">Répondre aux 7 questions</button>
+        <button class="btn btn-main js-scan js-plancta" type="button" style="min-height:58px;padding:0 30px">Répondre aux 7 questions</button>
         <p class="fine" style="margin-top:14px">Sans carte bancaire · Aucun revenu garanti</p>
       </div>
     </section>
@@ -846,6 +846,8 @@ function updateResume() {
   const b = $('#resume');
   if (last && last.name) { b.textContent = '↺ Reprendre : ' + last.name; b.style.display = 'inline-flex'; }
   else b.style.display = 'none';
+  // Plan déjà fait : le bouton ouvre directement le scan, son texte le dit.
+  if (LS.get('vr_plan', null)) $$('.js-plancta').forEach(x => { x.textContent = '📡 Scanner une nouvelle ville'; });
 }
 $('#resume').addEventListener('click', () => {
   const last = LS.get('vr_last', null);
@@ -1716,7 +1718,7 @@ $('#qBody').addEventListener('submit', e => {
   qAns[QUIZ[qStep].k] = v; qStep++; renderQuiz();
 });
 function renderPlanResult() {
-  qAns.ts = Date.now(); LS.set('vr_plan', qAns);
+  qAns.ts = Date.now(); LS.set('vr_plan', qAns); updateResume();
   const P = VR.planCalc(qAns), eur = n => n.toLocaleString('fr-FR') + ' €';
   $('#qBody').innerHTML = `<div class="planres"><p class="qn">Ton plan est prêt</p>
     <h3 id="qTitle">${esc(qAns.prenom)}, voici ton chemin vers ${eur(P.goal)} par mois</h3>
