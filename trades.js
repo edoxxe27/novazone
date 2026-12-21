@@ -575,6 +575,8 @@
 
   // Adresse des fonctions de vérification Vercel, terminée par /api (ex. https://novazone.vercel.app/api). Vide = ancien mode, sans vérification.
   const API = '';
+  // Vérification des sites trouvés (api/sitecheck.js) : ouvre la page et contrôle qu'elle parle bien du commerce.
+  const SITECHECK = 'https://novazone-pi.vercel.app/api/sitecheck';
   // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.
   function proStatus() {
     try {
@@ -607,6 +609,6 @@
     return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

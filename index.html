@@ -484,7 +484,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
             <p>Les seuils et taux changent : vérifie-les sur le site officiel de l'URSSAF ou auprès de ta CCI. En Belgique, en Suisse, au Canada, au Maghreb ou en Afrique de l'Ouest, les règles sont différentes : renseigne-toi auprès des organismes locaux. Ceci n'est pas un conseil juridique ou fiscal.</p></div></details>
           <details><summary>Les données sont-elles fiables ?</summary><div class="a">
             <p>Les données viennent d'<b>OpenStreetMap</b>, une carte collaborative. Elles sont souvent excellentes, mais un commerce peut avoir fermé, changé de nom, ou avoir un site qui n'a pas été renseigné sur la carte.</p>
-            <p>Pour ne garder que les commerces vraiment sans site, Novazone écarte aussi les chaînes, toute trace de site sur la carte, les adresses e-mail à leur propre nom de domaine, puis teste automatiquement les noms de domaine les plus probables (par exemple <i>nom-du-commerce.fr</i>). Les commerces écartés restent visibles dans l'onglet « Écartés ».</p>
+            <p>Pour ne garder que les commerces vraiment sans site, Novazone écarte aussi les chaînes, toute trace de site sur la carte, les adresses e-mail à leur propre nom de domaine, puis teste automatiquement des dizaines de noms de domaine probables (par exemple <i>nom-du-commerce.fr</i>) en ouvrant chaque site trouvé pour vérifier qu'il parle bien de ce commerce, avec son nom et sa ville. Les commerces écartés restent visibles dans l'onglet « Écartés ».</p>
             <p>Aucune vérification automatique n'est parfaite : avant de contacter quelqu'un, utilise le bouton <b>« Vérifier sur Google »</b> de la fiche. Et si tu trouves une erreur, tu peux toi-même corriger OpenStreetMap : tout le monde en profite.</p></div></details>
           <details><summary>Ai-je le droit de prospecter par e-mail ?</summary><div class="a">
             <p>En France, la prospection par e-mail <b>entre professionnels</b> est autorisée sans accord préalable si le message concerne l'activité de la personne (un site pour son commerce, par exemple). Tu dois toujours : te présenter clairement, expliquer pourquoi tu écris, et proposer un moyen simple de ne plus être contacté (réponse « STOP »). Respecte immédiatement les demandes de désinscription.</p>
@@ -682,7 +682,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=10"></script>
+<script src="trades.js?v=11"></script>
 <script>
 (function () {
 'use strict';
@@ -974,6 +974,8 @@ area(id:${area})->.a;
 out center tags;`;
 }
 
+const CHAINS = new RegExp(' (' + ['arthurimmo', 'citya', 'ergalis', 'ducs de gascogne', 'veka', 'pralus', 'century 21', 'orpi', 'laforet', 'guy hoquet', 'stephane plaza', 'foncia', 'nexity', 'square habitat', 'era immobilier', 'axa', 'allianz', 'groupama', 'maaf', 'macif', 'matmut', 'mma', 'generali', 'swisslife', 'speedy', 'midas', 'norauto', 'feu vert', 'point s', 'euromaster', 'carglass', 'franck provost', 'jean louis david', 'dessange', 'saint algue', 'tchip', 'camille albane', 'dominos', 'pizza hut', 'la boite a pizza', 'del arte', 'marie blachere', 'feuillette', 'mcdonald s?', 'burger king', 'kfc', 'subway', 'o tacos', 'five guys', 'brioche doree', 'columbus cafe', 'starbucks', 'ibis', 'campanile', 'kyriad', 'b b hotel', 'premiere classe', 'best western', 'basic fit', 'keep cool', 'l orange bleue', 'fitness park', 'magic form', 'kiabi', 'celio', 'etam', 'promod', 'gemo', 'la halle', 'chausea', 'eram', 'monceau fleurs', 'au nom de la rose', 'rapid flore', 'v and b', 'cavavin', 'krys', 'afflelou'].join('|') + ') ');
+
 /* Messageries grand public : une adresse chez elles ne prouve pas l'existence d'un site */
 const WEBMAIL = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|aol|gmx|orange|wanadoo|free|sfr|neuf|laposte|bbox|numericable|club-internet|voila|skynet|proximus|telenet|bluewin|hispeed|sunrise|videotron|sympatico|bell|menara|topnet|gnet|planet|yandex|mail|protonmail|proton|pm|tutanota|zoho|web|t-online|libero|aliceadsl|cegetel|tele2|noos|caramail|ovh)\./i;
 function ownDomain(email) {
@@ -986,6 +988,8 @@ function toItem(el, cityName) {
   const keys = Object.keys(t);
   // Chaînes et établissements connus : écartés
   if (keys.some(k => /^brand(:|$)/.test(k) || /(^|:)wikidata$/.test(k))) return null;
+  // Chaînes et réseaux connus mais sans étiquette « brand » sur la carte
+  if (CHAINS.test(' ' + normTxt(t.name) + ' ')) return null;
   // Toute trace de site (website, contact:website, url, website:fr, menu:url…) : écarté
   if (keys.some(k => /(^|:)(website|url)(:|$)/.test(k))) return null;
   const lat = el.lat != null ? el.lat : el.center && el.center.lat;
@@ -1008,7 +1012,7 @@ function toItem(el, cityName) {
 }
 
 /* ---------- Présence en ligne : catégorie finale ---------- */
-const dnsCache = LS.get('vr_dns', {});       // id -> {ts, hit, n}
+const dnsCache = LS.get('vr_dns2', {});      // id -> {ts, hit, n, live}
 const presence = LS.get('vr_presence', {});  // id -> 'site' | 'nosite' (choix manuel)
 function baseCat(it) { return (it.ig || it.fb || it.other) ? 'social' : 'none'; }
 function catOf(it) {
@@ -1022,10 +1026,11 @@ function siteOf(it) {
   if (presence[it.id] === 'site') return 'signalé par toi';
   return it.site || (dnsCache[it.id] && dnsCache[it.id].hit) || '';
 }
-const CAT_LABEL = { none: 'Aucun site', social: 'Réseaux sociaux seulement', probable: 'Site probable' };
+const CAT_LABEL = { none: 'Aucun site trouvé', social: 'Réseaux sociaux seulement', probable: 'Site probable' };
 
 /* ---------- Vérification des noms de domaine (DNS public) ---------- */
-const STOPW = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'en', 'sarl', 'sas', 'sasu', 'eurl', 'sa', 'snc', 'ets', 'etablissements', 'the', 'and']);
+const STOPW = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'en', 'sarl', 'sas', 'sasu', 'eurl', 'sa', 'snc', 'ets', 'etablissements', 'the', 'and', 's', 'o']);
+const TRADEW = new Set(['boulangerie', 'patisserie', 'boutique', 'usine', 'immobilier', 'restaurant', 'coiffure', 'salon', 'institut', 'garage', 'carrosserie', 'cave', 'bar', 'cafe', 'brasserie', 'pizzeria', 'fleurs', 'fleuriste', 'boucherie', 'charcuterie', 'maison', 'atelier', 'studio', 'hotel', 'auto', 'beaute']);
 const normTxt = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').trim();
 function domainCandidates(it) {
   const all = normTxt(it.name).split(' ').filter(Boolean);
@@ -1034,11 +1039,20 @@ function domainCandidates(it) {
   const city = normTxt(it.city).replace(/ /g, '');
   const cc = (current && current.city.cc) || 'fr';
   const tlds = [...new Set([COUNTRIES[cc] ? cc : 'fr', 'com'])];
-  const j = words.join(''), h = words.join('-');
+  const core = words.filter(w => !TRADEW.has(w));
+  const andW = normTxt(String(it.name).replace(/&/g, ' and ')).split(' ').filter(w => w && (!STOPW.has(w) || w === 'and'));
   const bases = new Set();
-  if (words.length >= 2) { bases.add(j); bases.add(h); bases.add(all.join('')); }
-  if (city) { bases.add(j + city); bases.add(h + '-' + city); }
-  return [...bases].filter(b => b.length >= 6 && b.length <= 63).flatMap(b => tlds.map(t => b + '.' + t));
+  if (words.length >= 2) bases.add(all.join(''));
+  // ordre normal, sans les mots de métier, ordre inversé (« boulangerie-pralus »), « & » en « and »
+  for (const w of [words, core, [...words].reverse(), andW]) {
+    if (!w.length || (w.length === 1 && w !== core)) continue;
+    const j = w.join(''), h = w.join('-');
+    bases.add(j); bases.add(h);
+    if (city) { bases.add(j + city); bases.add(j + '-' + city); bases.add(h + '-' + city); }
+  }
+  core.filter(w => w.length >= 5).forEach(w => bases.add(w));          // mot distinctif seul : ginet.fr, devernois.com
+  if (all[0] === 'o' && words[0]) bases.add('o' + words[0]);           // O'Clos → oclos
+  return [...bases].filter(b => b.length >= 5 && b.length <= 63).flatMap(b => tlds.map(t => b + '.' + t)).slice(0, 40);
 }
 async function resolves(domain) {
   const urls = ['https://dns.google/resolve?type=A&name=', 'https://cloudflare-dns.com/dns-query?type=A&name='];
@@ -1051,6 +1065,16 @@ async function resolves(domain) {
     } catch (e) { /* on essaie le résolveur suivant */ }
   }
   return null; // inconnu (hors-ligne)
+}
+// Le serveur ouvre les sites trouvés et vérifie qu'ils parlent de ce commerce. null = indisponible → repli DNS.
+async function siteCheck(it, domains) {
+  if (!VR.SITECHECK || !domains.length) return null;
+  try {
+    const r = await fetchT(VR.SITECHECK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: it.name, city: it.city, postcode: it.postcode, phone: it.phone, domains }) }, 40000);
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && Array.isArray(j.live) ? j : null;
+  } catch (e) { return null; }
 }
 let verifyRun = 0, verifying = false;
 function setVerify(msg) { $('#verifyInfo').textContent = msg; $('#verifyInfo').hidden = !msg; }
@@ -1068,26 +1092,29 @@ async function verifyAll() {
     while (todo.length && run === verifyRun) {
       const it = todo.shift();
       const cands = domainCandidates(it);
-      let hit = null, unknown = false;
-      for (const d of cands) {
+      let hit = null, unknown = false, live;
+      const srv = await siteCheck(it, cands);
+      if (srv) { hit = srv.hit; live = srv.live; }
+      // shortcut: sans serveur, on ne peut pas lire la page ; on garde les noms longs pour limiter les homonymes. Le serveur reste la vraie vérification.
+      else for (const d of cands.filter(x => x.split('.')[0].length >= 8)) {
         const r = await resolves(d);
         if (r === null) { unknown = true; continue; }
         if (r) { hit = d; break; }
       }
-      if (hit || !unknown) dnsCache[it.id] = { ts: Date.now(), hit, n: cands.length };
+      if (hit || !unknown) dnsCache[it.id] = { ts: Date.now(), hit, n: cands.length, live: live && live.length ? live.slice(0, 5) : undefined };
       else failed++;
       done++; sinceSave++;
       if (run !== verifyRun) return;
       say();
       if (hit) { found++; renderCounts(); renderList(false); }
       if (fiche.open && fItem && fItem.id === it.id) renderVerif();
-      if (sinceSave >= 15) { sinceSave = 0; LS.set('vr_dns', dnsCache); }
+      if (sinceSave >= 15) { sinceSave = 0; LS.set('vr_dns2', dnsCache); }
     }
   };
-  await Promise.all(Array.from({ length: 4 }, worker));
+  await Promise.all(Array.from({ length: VR.SITECHECK ? 8 : 4 }, worker));
   if (run !== verifyRun) return;
   verifying = false;
-  LS.set('vr_dns', dnsCache);
+  LS.set('vr_dns2', dnsCache);
   setVerify(failed
     ? `⚠️ ${failed} commerce${failed > 1 ? 's' : ''} n’${failed > 1 ? 'ont' : 'a'} pas pu être vérifié${failed > 1 ? 's' : ''} (service de vérification injoignable). Relance le scan plus tard ou vérifie sur Google.`
     : `✓ Vérification terminée : ${found} commerce${found > 1 ? 's' : ''} avec un site probable écarté${found > 1 ? 's' : ''}.`);
@@ -1444,11 +1471,15 @@ function renderVerif() {
   let txt;
   if (c === 'probable') txt = `⚠️ Ce commerce a probablement déjà un site (${siteOf(it)}). Vérifie avant de le démarcher.`;
   else if (presence[it.id] === 'nosite') txt = '✓ Tu as confirmé qu’il n’a pas de site.';
-  else if (d) txt = `✓ Aucun site sur OpenStreetMap, et aucun des ${d.n} noms de domaine probables n’existe.`;
+  else if (d && d.live) txt = `✓ Aucun site à son nom : ${d.live.join(', ')} existe${d.live.length > 1 ? 'nt' : ''}, mais ne parle${d.live.length > 1 ? 'nt' : ''} pas de ce commerce.`;
+  else if (d) txt = `✓ Aucun site sur OpenStreetMap, et aucun des ${d.n} noms de domaine probables ne mène à son site.`;
   else if (verifying) txt = '⏳ Vérification des noms de domaine en cours…';
   else txt = 'Pas encore vérifié automatiquement : contrôle sur Google avant de le démarcher.';
   if (c === 'social') txt += ' Il a une page sur les réseaux sociaux, mais pas de site.';
+  else if (c === 'none') txt += ' Il peut quand même avoir une page Facebook, Instagram ou de réservation : jette un œil sur Google avant d’y aller.';
+  const g = 'https://www.google.com/search?q=' + encodeURIComponent(it.name + ' ' + (it.city || ''));
   $('#fVerif').innerHTML = `<p>${esc(txt)}</p><div class="row">
+    <a class="btn btn-ghost btn-sm" href="${esc(g)}" target="_blank" rel="noopener">🔎 Vérifier sur Google</a>
     ${c !== 'probable' ? '<button class="btn btn-ghost btn-sm" type="button" data-pres="site">J’ai trouvé un site</button>' : '<button class="btn btn-ghost btn-sm" type="button" data-pres="nosite">En fait, il n’a pas de site</button>'}
     ${presence[it.id] ? '<button class="btn btn-ghost btn-sm" type="button" data-pres="">Annuler mon choix</button>' : ''}</div>`;
 }

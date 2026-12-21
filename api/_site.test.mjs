@@ -1,0 +1,15 @@
+import assert from 'node:assert';
+import { matches, check } from './_site.js';
+const body = t => '<html><head><title>x</title></head><body>' + t + ' ' + 'lorem ipsum '.repeat(30) + '</body></html>';
+const b = { name: 'Le Vieux Pressoir', city: 'Le Coteau', postcode: '42120', phone: '+33 4 77 12 34 56' };
+assert.equal(matches(body('Le Vieux Pressoir, vins d’Anjou, 49000 Angers'), b), false, 'homonyme ailleurs');
+assert.equal(matches(body('Restaurant Le Vieux Pressoir – 12 rue X, 42120 Le Coteau'), b), true, 'nom + code postal');
+assert.equal(matches(body('Réservez au 04 77 12 34 56'), b), true, 'téléphone');
+assert.equal(matches(body('Ce nom de domaine est à vendre. Le Vieux Pressoir Le Coteau'), b), false, 'parking');
+assert.equal(matches('<p>Le Vieux Pressoir Le Coteau</p>', b), false, 'page vide');
+assert.equal(matches(body('Pressoir du Coteau'), b), false, 'nom incomplet');
+const pages = { 'https://bon.fr/': body('Le Vieux Pressoir 42120'), 'https://autre.fr/': body('autre chose') };
+globalThis.fetch = async u => pages[u] ? new Response(pages[u], { headers: { 'content-type': 'text/html' } }) : Promise.reject(new Error('ENOTFOUND'));
+const r = await check({ ...b, domains: ['autre.fr', 'bon.fr', 'absent.fr', 'http://evil', '127.0.0.1', 'x.internal'] });
+assert.equal(r.hit, 'bon.fr'); assert.deepEqual(r.live.sort(), ['autre.fr', 'bon.fr']); assert.equal(r.n, 3);
+console.log('sitecheck tests OK');
