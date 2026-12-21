@@ -25,29 +25,32 @@ async function grab(url) {
 }
 
 // La page parle-t-elle de ce commerce ?
-export function matches(html, b) {
-  if (!html || PARKED.test(html.slice(0, 60000))) return false;
+export function matches(html, b) { return why(html, b) === 'ok'; }
+export function why(html, b) {
+  if (!html) return 'vide';
+  if (PARKED.test(html.slice(0, 60000))) return 'parking';
   const text = ' ' + norm(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')) + ' ';
-  if (text.length < 200) return false; // page vide
+  if (text.length < 200) return 'vide'; // page vide ou affichée uniquement en JavaScript
   const digits = String(b.phone || '').replace(/\D/g, '').slice(-9);
-  if (digits.length === 9 && text.replace(/ /g, '').includes(digits)) return true;
+  if (digits.length === 9 && text.replace(/ /g, '').includes(digits)) return 'ok';
   const words = norm(b.name).split(' ').filter(w => w.length >= 3 && !STOP.has(w));
   const nameHit = words.length && words.every(w => text.includes(' ' + w + ' ') || text.includes(' ' + w + 's '));
   const city = norm(b.city), pc = String(b.postcode || '').replace(/\D/g, '');
   const placeHit = (city && text.includes(' ' + city + ' ')) || (pc.length === 5 && text.includes(' ' + pc + ' '));
-  return !!(nameHit && placeHit);
+  return !nameHit ? 'autre-nom' : !placeHit ? 'autre-ville' : 'ok';
 }
 
 export async function check(b) {
   const domains = [...new Set((Array.isArray(b.domains) ? b.domains : []).map(d => String(d).toLowerCase()))].filter(d => DOMAIN.test(d)).slice(0, MAX_DOMAINS);
-  const live = [];
+  const live = [], reasons = {};
   const results = await Promise.all(domains.map(async d => {
     const page = (await grab('https://' + d + '/')) || (await grab('https://www.' + d + '/')) || (await grab('http://' + d + '/'));
     if (!page) return null;
     live.push(d);
-    return matches(page.html, b) ? d : null;
+    reasons[d] = why(page.html, b);
+    return reasons[d] === 'ok' ? d : null;
   }));
-  return { hit: domains.find((d, i) => results[i]) || null, live, n: domains.length };
+  return { hit: domains.find((d, i) => results[i]) || null, live, why: reasons, n: domains.length };
 }
 
 export async function handle(req) {
