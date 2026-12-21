@@ -94,7 +94,7 @@ function render() {
   <section class="id">
     <div class="av" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
     <div><h1>${esc(name)}</h1><p>${esc(since)}${city ? ' · 📍 ' + esc(city) : ''}</p></div>
-    <div class="row"><a class="btn btn-ghost btn-sm" href="index.html#plan">${pl ? 'Modifier mes réponses' : 'Faire mon plan · 1 min'}</a></div>
+    <div class="row"><a class="btn btn-ghost btn-sm" href="index.html#plan">${pl ? 'Modifier mes réponses' : 'Faire mon plan · 1 min'}</a>${pl || st.length ? '<button class="btn btn-ghost btn-sm" type="button" id="logout">Se déconnecter</button>' : ''}</div>
   </section>
 
   <section class="card" aria-labelledby="subT">
@@ -129,6 +129,15 @@ function render() {
     <p class="fine" style="margin:16px 0 0">Chaque formule donne accès à tout : seule la durée change. Paiement sécurisé par Stripe.</p>
   </section>`;
 }
+// Pas de compte serveur : se déconnecter efface les données Novazone de cet appareil.
+document.addEventListener('click', e => {
+  if (!e.target.closest('#logout')) return;
+  // Sans serveur de vérification, l'abonnement ne pourrait pas être retrouvé : on le garde.
+  const keepSub = !VR.API && VR.proStatus();
+  if (!confirm('Se déconnecter efface de cet appareil ton plan, tes prospects et ton journal.' + (keepSub ? ' Ton abonnement reste actif sur cet appareil.' : '') + ' Continuer ?')) return;
+  Object.keys(localStorage).filter(k => k.startsWith('vr_') && !(keepSub && (k === 'vr_pro' || k === 'vr_key'))).forEach(k => localStorage.removeItem(k));
+  location.href = 'index.html';
+});
 render();
 VR.checkAccess().then(r => { if (r) render(); }).catch(() => {});
 })();
