@@ -20,7 +20,7 @@ async function grab(url) {
     const reader = r.body.getReader(); let got = 0; const parts = [];
     while (got < MAX_BYTES) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; }
     reader.cancel().catch(() => {});
-    return { html: new TextDecoder().decode(Buffer.concat(parts.map(p => Buffer.from(p)))), url: r.url };
+    return { html: new TextDecoder().decode(Buffer.concat(parts.map(p => Buffer.from(p)))), url: r.url || url };
   } catch (e) { return null; }
 }
 
@@ -40,6 +40,24 @@ export function why(html, b) {
   return !nameHit ? 'autre-nom' : !placeHit ? 'autre-ville' : 'ok';
 }
 
+const ARTICLES = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'o', 's']);
+// Le domaine reprend-il le nom complet (ex. madamepizza.fr pour « Madame Pizza ») ?
+export function fullNameDomain(d, b) {
+  const full = norm(b.name).split(' ').filter(w => w && !ARTICLES.has(w)).join('');
+  const base = d.split('.')[0].replace(/-/g, ''), city = norm(b.city).replace(/ /g, '');
+  return full.length >= 8 && (base === full || (city && base === full + city));
+}
+// Liens internes vers contact / mentions légales / accès (2 au plus)
+export function subPages(html, url) {
+  const out = [];
+  for (const m of html.matchAll(/href\s*=\s*["']([^"'#]+)["']/gi)) {
+    if (!/(contact|mentions|legal|acces|infos|a-?propos|nous-trouver|localisation|horaires)/i.test(m[1])) continue;
+    try { const u = new URL(m[1], url); if (u.hostname === new URL(url).hostname && /^https?:$/.test(u.protocol) && !out.includes(u.href)) out.push(u.href); } catch (e) {}
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
 export async function check(b) {
   const domains = [...new Set((Array.isArray(b.domains) ? b.domains : []).map(d => String(d).toLowerCase()))].filter(d => DOMAIN.test(d)).slice(0, MAX_DOMAINS);
   const live = [], reasons = {};
@@ -47,8 +65,13 @@ export async function check(b) {
     const page = (await grab('https://' + d + '/')) || (await grab('https://www.' + d + '/')) || (await grab('http://' + d + '/'));
     if (!page) return null;
     live.push(d);
-    reasons[d] = why(page.html, b);
-    return reasons[d] === 'ok' ? d : null;
+    let r = why(page.html, b);
+    if (r === 'autre-ville') { // la ville est souvent seulement sur la page contact / mentions légales
+      for (const u of subPages(page.html, page.url)) { const p = await grab(u); if (p && why(page.html + p.html, b) === 'ok') { r = 'ok'; break; } }
+    }
+    if (r === 'vide' && fullNameDomain(d, b)) r = 'js'; // site affiché en JavaScript, au nom exact du commerce
+    reasons[d] = r;
+    return r === 'ok' || r === 'js' ? d : null;
   }));
   return { hit: domains.find((d, i) => results[i]) || null, live, why: reasons, n: domains.length };
 }

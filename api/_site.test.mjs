@@ -12,4 +12,13 @@ const pages = { 'https://bon.fr/': body('Le Vieux Pressoir 42120'), 'https://aut
 globalThis.fetch = async u => pages[u] ? new Response(pages[u], { headers: { 'content-type': 'text/html' } }) : Promise.reject(new Error('ENOTFOUND'));
 const r = await check({ ...b, domains: ['autre.fr', 'bon.fr', 'absent.fr', 'http://evil', '127.0.0.1', 'x.internal'] });
 assert.equal(r.hit, 'bon.fr'); assert.deepEqual(r.live.sort(), ['autre.fr', 'bon.fr']); assert.equal(r.n, 3);
+import { fullNameDomain, subPages } from './_site.js';
+assert.equal(fullNameDomain('madamepizza.fr', { name: 'Madame Pizza', city: 'Roanne' }), true);
+assert.equal(fullNameDomain('dupont.fr', { name: 'Boulangerie Dupont', city: 'Roanne' }), false);
+assert.deepEqual(subPages('<a href="/contact">c</a><a href="https://autre.fr/contact">x</a><a href="/mentions-legales">m</a>', 'https://oclos.fr/'), ['https://oclos.fr/contact', 'https://oclos.fr/mentions-legales']);
+const pages2 = { 'https://oclos.fr/': body('O Clos des Amateurs, cave et bar <a href="/contact">Contact</a>'), 'https://oclos.fr/contact': body('12 rue X 42300 Roanne'), 'https://jsonly.fr/': '<html><body><div id="root"></div><script>app()</script></body></html>' };
+globalThis.fetch = async u => pages2[u] ? new Response(pages2[u], { headers: { 'content-type': 'text/html' } }) : Promise.reject(new Error('ENOTFOUND'));
+let r2 = await check({ name: "O'Clos des Amateurs", city: 'Roanne', postcode: '42300', domains: ['oclos.fr'] });
+assert.equal(r2.hit, 'oclos.fr');
+r2 = await check({ name: 'Js Only', city: 'Roanne', domains: ['jsonly.fr'] }); assert.equal(r2.hit, null); // nom trop court pour conclure
 console.log('sitecheck tests OK');
