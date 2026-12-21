@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon profil · Novazone</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050b1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--night:#050b1f;--line:rgba(160,190,255,.16);--ink:#eef3ff;--muted:#9fb0d8;--blue:#4f8cff;--blue2:#2f6bff;--yellow:#facc15;--green:#34d399;
+  --fh:'Bricolage Grotesque',system-ui,sans-serif;--fb:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--fm:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--ink);font-family:var(--fb);line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+/* Fond galaxie : nébuleuse + deux couches d'étoiles */
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+body::before{inset:-15%;filter:blur(30px);background:radial-gradient(38% 28% at 18% 22%,rgba(139,92,246,.22),transparent 70%),radial-gradient(30% 22% at 82% 30%,rgba(94,234,212,.1),transparent 70%),radial-gradient(42% 32% at 62% 82%,rgba(47,107,255,.18),transparent 70%);animation:drift 70s ease-in-out infinite alternate}
+body::after{opacity:.75;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 140px 90px,#cfe0ff,transparent),radial-gradient(1.5px 1.5px at 260px 40px,#fff,transparent),radial-gradient(1px 1px at 80px 180px,#fff,transparent),radial-gradient(1px 1px at 330px 200px,#bcd3ff,transparent),radial-gradient(1.5px 1.5px at 210px 260px,#fff,transparent);background-size:380px 300px}
+@keyframes drift{to{transform:translate3d(3%,-2%,0) rotate(5deg) scale(1.05)}}
+h1,h2,h3{font-family:var(--fh);line-height:1.08;margin:0;letter-spacing:-.02em}
+a{color:#9cc1ff}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;border-bottom:1px solid var(--line);margin-bottom:40px}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1180px;width:100%}
+.logo{display:flex;align-items:center;gap:10px;min-height:44px;font-family:var(--fh);font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none}
+.logo-mk{width:34px;height:34px;filter:drop-shadow(0 0 10px rgba(62,230,255,.45))}.logo-z{background:linear-gradient(90deg,#3ee6ff,#5b8cff 50%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 1rem/1 var(--fb);cursor:pointer;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.06);transition:background .15s,transform .15s}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn-main{background:var(--yellow);color:#111;box-shadow:0 8px 30px rgba(250,204,21,.25)}.btn-main:hover{background:#ffd93d;transform:translateY(-1px)}
+.btn-ghost{border-color:var(--line);background:rgba(10,20,51,.5)}
+.btn-sm{min-height:44px;padding:0 16px;font-size:.92rem}
+.id{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:32px}
+.av{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;font:800 2.2rem var(--fh);color:#fff;background:linear-gradient(135deg,#5b8cff,#2f6bff 55%,#a855f7);box-shadow:0 14px 40px rgba(47,107,255,.45);flex:none}
+.id h1{font-size:clamp(1.8rem,5vw,2.6rem)}
+.id p{margin:4px 0 0;color:var(--muted)}
+.id .row{margin-left:auto}
+.card{border:1px solid var(--line);border-radius:24px;background:rgba(12,22,58,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:clamp(20px,4vw,32px);margin:0 0 20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.head h2{font-size:1.6rem}
+.badge{font:500 .78rem var(--fm);letter-spacing:.04em;padding:6px 12px;border-radius:999px;background:rgba(79,140,255,.14);color:#9cc1ff;border:1px solid rgba(79,140,255,.3)}
+.badge.on{background:rgba(52,211,153,.12);color:var(--green);border-color:rgba(52,211,153,.35)}
+.tier{font:800 clamp(1.8rem,5vw,2.4rem)/1.1 var(--fh);color:var(--yellow);letter-spacing:-.02em}
+.tier small{font:500 1.05rem var(--fb);color:var(--muted);letter-spacing:0}
+.lead{color:var(--muted);margin:10px 0 20px}
+.checks{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 24px}
+.checks li{display:flex;gap:10px}.checks li::before{content:"✓";color:var(--yellow);font-weight:700}
+details{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;color:var(--muted)}
+summary{cursor:pointer;min-height:32px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stats div{border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--muted);font-size:.88rem;background:rgba(255,255,255,.02)}
+.stats b{display:block;font:800 2rem/1.1 var(--fh);color:var(--ink);margin-bottom:4px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:8px}
+.plan{position:relative;border:1px solid var(--line);border-radius:20px;padding:24px;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:6px}
+.plan.best{border:2px solid var(--yellow);background:rgba(250,204,21,.05)}
+.plan .flag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font:500 .74rem var(--fm);background:var(--yellow);color:#111;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.plan h3{font-size:1.3rem}
+.price{font:800 2.2rem/1.1 var(--fh);letter-spacing:-.02em}.price small{font:500 .9rem var(--fb);color:var(--muted)}
+.plan .btn{margin-top:auto}
+.plan p{margin:0 0 14px;color:var(--muted);font-size:.9rem}
+.fine{color:var(--muted);font-size:.82rem}
+@media (max-width:560px){.top nav{flex-wrap:nowrap}.top .btn-sm{padding:0 12px;font-size:.85rem}.logo span{display:none}.stats{grid-template-columns:1fr 1fr}.stats b{font-size:1.6rem}.id .row{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
+  <nav class="row" aria-label="Navigation"><a class="btn btn-ghost btn-sm" href="plan.html">Mon plan</a><a class="btn btn-ghost btn-sm" href="index.html">La carte</a></nav>
+</div></header>
+<main class="wrap" id="main"></main>
+<footer class="wrap"><p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton profil est enregistré sur cet appareil.</p></footer>
+<script src="trades.js?v=10"></script>
+<script>
+(function () {
+'use strict';
+const VR = window.VR, esc = VR.esc;
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } } };
+const eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
+
+function render() {
+  const pl = LS.get('vr_plan', null), pro = VR.proStatus(), last = LS.get('vr_last', null);
+  const proPlan = pro && VR.PLANS.find(p => p.id === pro.plan);
+  const st = Object.values(LS.get('vr_status', {})), nb = k => st.filter(x => k.includes(x)).length;
+  const name = pl && pl.prenom ? pl.prenom : 'Invité';
+  const city = (last && last.name) || (pl && pl.city) || '';
+  const since = pl && pl.ts ? 'Membre depuis le ' + new Date(pl.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Fais ton plan pour créer ton profil';
+  const portal = /^https:\/\/billing\.stripe\.com\//.test(VR.PORTAL) ? VR.PORTAL : '';
+  document.getElementById('main').innerHTML = `
+  <section class="id">
+    <div class="av" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
+    <div><h1>${esc(name)}</h1><p>${esc(since)}${city ? ' · 📍 ' + esc(city) : ''}</p></div>
+    <div class="row"><a class="btn btn-ghost btn-sm" href="index.html#plan">${pl ? 'Modifier mes réponses' : 'Faire mon plan · 1 min'}</a></div>
+  </section>
+
+  <section class="card" aria-labelledby="subT">
+    <div class="head"><h2 id="subT">Mon abonnement</h2><span class="badge${pro ? ' on' : ''}">${pro ? 'Actif' : 'Sans abonnement'}</span></div>
+    <div class="tier">${pro ? esc(proPlan ? proPlan.name : 'Abonné') : 'Découverte'} <small>· ${pro ? 'jusqu’au ' + esc(new Date(pro.until).toLocaleDateString('fr-FR')) : 'gratuit'}</small></div>
+    <p class="lead">${pro ? 'Tous les commerces sans site sont débloqués, dans toutes les villes.' : `Tu vois ${VR.FREE_LIMIT} commerces par ville. Choisis une formule pour débloquer tous les autres.`}</p>
+    <div class="row">${pro ? (portal ? `<a class="btn btn-main" href="${esc(portal)}" target="_blank" rel="noopener">Gérer ou résilier</a>` : '') : '<a class="btn btn-main" href="#formules">Choisir une formule</a>'}</div>
+    <ul class="checks">
+      <li>Ton plan personnalisé pour ton objectif</li><li>La carte des commerces sans site</li>
+      <li>Le suivi « Mon plan » avec journal de bord</li>${pro ? '<li>Toutes les villes de 10 pays</li>' : ''}
+    </ul>
+    <details><summary>J’ai payé mais ma formule ne s’affiche pas</summary>
+      <p>Utilise le même navigateur que pour le paiement, puis recharge la page. Si ça ne suffit pas, écris-nous${VR.LEGAL.email ? ` à <a href="mailto:${esc(VR.LEGAL.email)}?subject=${encodeURIComponent('Ma formule Novazone ne s’affiche pas')}">${esc(VR.LEGAL.email)}</a>` : ''} avec l’e-mail utilisé pour payer.</p>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="actT">
+    <div class="head"><h2 id="actT">Mon activité</h2></div>
+    <div class="stats">
+      <div><b>${nb(['contacted', 'interested', 'signed', 'no'])}</b>commerces contactés</div>
+      <div><b>${nb(['interested'])}</b>intéressés</div>
+      <div><b>${nb(['signed'])}</b>sites signés</div>
+      <div><b>${pl && pl.goal ? esc(pl.goal) + ' €' : '—'}</b>objectif par mois</div>
+    </div>
+  </section>
+
+  <section class="card" id="formules" aria-labelledby="plT">
+    <div class="head"><h2 id="plT">${pro ? 'Les formules' : 'Choisis ta formule'}</h2></div>
+    <div class="plans">${VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Le plus choisi</span>' : ''}
+      <h3>${esc(p.name)}</h3><div class="price">${eur(p.price)} <small>${esc(p.per)}</small></div><p>${esc(p.note)}</p>
+      <a class="btn ${p.best ? 'btn-main' : 'btn-ghost'}" href="index.html#tarifs">Choisir ${esc(p.name)}</a></article>`).join('')}</div>
+    <p class="fine" style="margin:16px 0 0">Chaque formule donne accès à tout : seule la durée change. Paiement sécurisé par Stripe.</p>
+  </section>`;
+}
+render();
+VR.checkAccess().then(r => { if (r) render(); }).catch(() => {});
+})();
+</script>
+</body>
+</html>
