@@ -259,6 +259,32 @@ h2.big{background:linear-gradient(180deg,#fff 30%,#a9c2ff);-webkit-background-cl
   -webkit-mask-image:radial-gradient(circle at 50% 8%,#000 0,transparent 42%);mask-image:radial-gradient(circle at 50% 8%,#000 0,transparent 42%)}
 .earth::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 330deg,rgba(250,204,21,.04) 340deg,rgba(250,204,21,.28) 359deg,transparent 360deg);animation:sweep 9s linear infinite;mix-blend-mode:screen}
 @keyframes sweep{to{transform:rotate(360deg)}}
+/* Surface : continents, lumières des villes et nuages qui défilent lentement */
+.earth{box-shadow:0 0 0 2px rgba(150,205,255,.55),0 -6px 26px 6px rgba(110,180,255,.55),0 -20px 90px 24px rgba(60,130,255,.4),0 -4px 220px 60px rgba(47,107,255,.22),inset 0 26px 60px rgba(190,230,255,.45)}
+.surface{position:absolute;inset:0;border-radius:50%;overflow:hidden;z-index:0}
+.surface>i{position:absolute;inset:0 -100% 0 0;background-repeat:repeat-x;animation:spinE 160s linear infinite}
+.land{background-image:
+  radial-gradient(ellipse 120px 34px at 90px 60px,rgba(78,160,110,.75),transparent 70%),
+  radial-gradient(ellipse 70px 50px at 150px 95px,rgba(150,140,90,.55),transparent 70%),
+  radial-gradient(ellipse 160px 40px at 380px 45px,rgba(70,150,105,.7),transparent 70%),
+  radial-gradient(ellipse 60px 80px at 430px 120px,rgba(90,160,100,.6),transparent 70%),
+  radial-gradient(ellipse 110px 30px at 640px 80px,rgba(160,150,95,.5),transparent 70%),
+  radial-gradient(ellipse 90px 45px at 700px 40px,rgba(70,150,110,.65),transparent 70%);
+  background-size:800px 220px;filter:saturate(1.3) contrast(1.1)}
+.lights{background-image:
+  radial-gradient(circle at 70px 70px,#ffd76a 0 1.5px,transparent 2.5px),radial-gradient(circle at 120px 52px,#ffe9a8 0 1px,transparent 2px),
+  radial-gradient(circle at 160px 100px,#ffd76a 0 1.5px,transparent 2.5px),radial-gradient(circle at 360px 40px,#ffe9a8 0 1px,transparent 2px),
+  radial-gradient(circle at 410px 60px,#ffd76a 0 1.5px,transparent 2.5px),radial-gradient(circle at 445px 130px,#ffe9a8 0 1px,transparent 2px),
+  radial-gradient(circle at 660px 75px,#ffd76a 0 1.5px,transparent 2.5px),radial-gradient(circle at 715px 38px,#ffe9a8 0 1px,transparent 2px);
+  background-size:800px 220px;filter:drop-shadow(0 0 4px #ffcf4d)}
+.clouds{background-image:
+  radial-gradient(ellipse 140px 14px at 120px 30px,rgba(255,255,255,.55),transparent 70%),
+  radial-gradient(ellipse 90px 10px at 330px 85px,rgba(255,255,255,.45),transparent 70%),
+  radial-gradient(ellipse 180px 16px at 560px 55px,rgba(255,255,255,.5),transparent 70%),
+  radial-gradient(ellipse 70px 9px at 760px 120px,rgba(255,255,255,.4),transparent 70%);
+  background-size:900px 200px;animation-duration:110s;filter:blur(2px)}
+@keyframes spinE{to{transform:translateX(-50%)}}
+.earth .blip{z-index:2}
 .orbit{position:absolute;z-index:1;left:50%;top:calc(100% - clamp(150px,24vw,220px));width:min(135vw,1250px);aspect-ratio:3.2/1;transform:translate(-50%,-50%) rotate(-7deg);border-radius:50%;border:1px solid rgba(160,190,255,.16);pointer-events:none}
 .orbit.o2{width:min(160vw,1500px);aspect-ratio:4.2/1;transform:translate(-50%,-46%) rotate(5deg);border-style:dashed;border-color:rgba(139,92,246,.18)}
 .sat{position:absolute;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff,0 0 26px var(--cyan);offset-path:ellipse(50% 50% at 50% 50%);offset-rotate:0deg;animation:orbit 26s linear infinite}
@@ -417,6 +443,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       <div class="orbit o2" aria-hidden="true"><span class="sat"></span></div>
       <div class="orbit" aria-hidden="true"><span class="sat"></span></div>
       <div class="earth" aria-hidden="true">
+        <i class="surface"><i class="land"></i><i class="lights"></i><i class="clouds"></i></i>
         <span class="blip" style="left:38%;top:7%"></span>
         <span class="blip b" style="left:47%;top:3.5%;animation-delay:.6s"></span>
         <span class="blip" style="left:58%;top:5%"></span>
