@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#050b1f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
 :root{
@@ -380,6 +380,22 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
   .sat{display:none}
 }
 .logo-mk{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 10px rgba(62,230,255,.45))}.logo-z{background:linear-gradient(90deg,#3ee6ff,#5b8cff 50%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Refonte accueil : titre éditorial, section chiffres, appel final en anneau */
+.serif,.hero h1 em{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:0;background:linear-gradient(90deg,#9fc1ff,#e4ecff);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
+.hero h1{font-size:clamp(2.6rem,8vw,6rem);max-width:16ch;letter-spacing:-.035em}
+.hero h1 em{font-size:1.12em;white-space:nowrap}
+.reassure{margin-top:18px;color:var(--muted);font-size:.92rem}
+.nums{text-align:center;background:rgba(5,11,31,.45)}
+.nums h2{margin-inline:auto;font-size:clamp(2.2rem,6vw,4.4rem)}
+.numgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:40px;text-align:left}
+.numgrid div{padding:26px 24px;border:1px solid var(--line);border-radius:22px;background:rgba(10,20,51,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.numgrid b{display:block;font:800 clamp(2.8rem,6vw,4rem)/1 var(--fh);letter-spacing:-.03em;background:linear-gradient(180deg,#fff,#a9c2ff);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px}
+.numgrid span{display:block;font-weight:600;font-size:1.05rem}
+.numgrid small{display:block;color:var(--muted);margin-top:6px}
+.cta-end{position:relative;overflow:hidden;min-height:80svh;display:flex;align-items:center;background:radial-gradient(ellipse at center,rgba(79,140,255,.16),rgba(5,11,31,.5) 60%)}
+.cta-end .wrap{position:relative;z-index:1}
+.cta-end .huge{font-size:clamp(2.4rem,7vw,5.2rem);max-width:14ch;margin:0 auto .4em;letter-spacing:-.035em}
+.ring{position:absolute;left:50%;top:50%;width:min(92vw,900px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(91,140,255,.45);box-shadow:0 0 60px rgba(79,140,255,.25),inset 0 0 80px rgba(79,140,255,.12);pointer-events:none}
 </style>
 </head>
 <body>
@@ -402,17 +418,13 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       <div class="hud" aria-hidden="true"><span>LAT 46.60° N · LON 2.40° E</span><span>RADAR ACTIF · 10 PAYS</span></div>
       <div class="wrap">
         <p class="tag"><i aria-hidden="true"></i>Données ouvertes OpenStreetMap · 10 pays francophones</p>
-        <h1>Trouve les commerces sans site. <em>Vends-leur le leur.</em></h1>
+        <h1>Trouve les commerces sans site. Vends-leur <em>le leur.</em></h1>
         <p class="sub">Novazone repère les commerces indépendants de ta ville qui n'ont pas de site internet, et leur prépare une maquette à leur nom. Tu n'as plus qu'à passer la porte.</p>
         <div class="hero-cta">
           <button class="btn btn-main js-scan js-plancta" type="button">📡 Mon plan gratuit · 1 min</button>
           <button class="btn btn-ghost" id="resume" type="button"></button>
         </div>
-        <div class="stats" aria-label="Chiffres clés">
-          <div><b>19</b>métiers couverts</div>
-          <div><b>1 clic</b>par maquette</div>
-          <div><b>0 €</b>pour ton plan perso</div>
-        </div>
+        <p class="fine reassure">Sans savoir coder · Sans expérience · Plan gratuit</p>
       </div>
       <div class="orbit o2" aria-hidden="true"><span class="sat"></span></div>
       <div class="orbit" aria-hidden="true"><span class="sat"></span></div>
@@ -434,6 +446,19 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       </div>
       <div class="marquee" aria-label="Exemples de maquettes, première rangée"><div class="track" id="track"></div></div>
       <div class="marquee rev" aria-label="Exemples de maquettes, deuxième rangée"><div class="track" id="track2"></div></div>
+    </section>
+
+    <section class="s nums" aria-labelledby="numsT">
+      <div class="wrap">
+        <p class="kick">En chiffres</p>
+        <h2 class="big" id="numsT">Tout est prêt, <em class="serif">sauf toi.</em></h2>
+        <div class="numgrid">
+          <div><b>19</b><span>métiers avec leur maquette</span><small>restaurant, coiffeur, garage, fleuriste…</small></div>
+          <div><b>10</b><span>pays francophones</span><small>France, Belgique, Suisse, Canada, Maroc…</small></div>
+          <div><b>3</b><span>styles de site</span><small>Cinéma, Galerie ou Éditorial</small></div>
+          <div><b>0 €</b><span>pour ton plan perso</span><small>7 questions, une minute</small></div>
+        </div>
+      </div>
     </section>
 
     <section class="s" id="comment" style="background:rgba(5,11,31,.45)">
@@ -472,10 +497,11 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       </div>
     </section>
 
-    <section class="s cta-end" id="go" style="background:rgba(5,11,31,.45)">
+    <section class="s cta-end" id="go">
+      <div class="ring" aria-hidden="true"></div>
       <div class="wrap">
         <p class="kick">C'est parti</p>
-        <h2 class="big">Ton plan gratuit, calculé pour toi.</h2>
+        <h2 class="huge">Ton premier client est <em class="serif">à deux rues.</em></h2>
         <p class="lead" style="margin:0 auto 26px">7 questions sur ton temps, ton objectif et ta ville. On te dit combien de commerces contacter par semaine, puis on te montre les premiers de ta ville.</p>
         <button class="btn btn-main js-scan js-plancta" type="button" style="min-height:58px;padding:0 30px">Répondre aux 7 questions</button>
         <p class="fine" style="margin-top:14px">Sans carte bancaire · Aucun revenu garanti</p>
