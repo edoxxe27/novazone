@@ -377,6 +377,7 @@ dialog.pv{width:min(1100px,calc(100vw - 16px));height:calc(100dvh - 16px);max-he
 .qnav{display:flex;gap:10px;margin-top:18px}.qnav .btn{flex:1}
 .planres .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
 .planres .kpis div{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.03);color:var(--muted);font-size:.85rem}
+.prof-id{display:flex;align-items:center;gap:14px;margin:6px 0 4px}.prof-av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 1.5rem var(--fh);color:#0b1020;background:linear-gradient(135deg,var(--yellow),#ffe98a);flex:none}.prof-id h3{margin:0}.prof-act{display:flex;flex-wrap:wrap;gap:8px}
 .planres .kpis b{display:block;font-family:var(--fh);font-size:1.6rem;color:var(--yellow);line-height:1.1}
 .fine{color:var(--muted);font-size:.8rem}
 dialog.pay{width:min(980px,calc(100vw - 16px))}
@@ -416,9 +417,9 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div id="home" class="layer">
   <header class="nav"><div class="wrap">
     <a class="logo" href="#top" aria-label="Novazone, accueil"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
-    <details class="nav-menu"><summary aria-label="Menu">☰</summary><nav aria-label="Sections (mobile)"><a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a></nav></details>
+    <details class="nav-menu"><summary aria-label="Menu">☰</summary><nav aria-label="Sections (mobile)"><a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a><a href="#" class="js-prof">Profil</a></nav></details>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a>
+      <a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a><a href="#" class="js-prof">Profil</a>
     </nav>
     <button class="btn btn-ghost btn-sm js-scan" type="button">Scanner</button>
   </div></header>
@@ -650,6 +651,12 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
   <div class="dlg-head"><p class="kick" style="margin:0">Ton plan gratuit</p><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
   <div class="bar" aria-hidden="true"><i id="qBar"></i></div>
   <div id="qBody" aria-live="polite"></div>
+</div></dialog>
+
+<!-- Dialogue : profil -->
+<dialog id="profDlg" class="quiz" aria-labelledby="profName"><div class="dlg-in">
+  <div class="dlg-head"><p class="kick" style="margin:0">Mon profil</p><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
+  <div id="profBody" class="planres"></div>
 </div></dialog>
 
 <!-- Dialogue : abonnement -->
@@ -1704,6 +1711,33 @@ function isLocked(it) {
   return !LS.get('vr_free_' + current.city.id, []).includes(it.id);
 }
 document.addEventListener('click', e => { if (e.target.closest('.js-pay')) openPay(); });
+
+/* ---------- Profil ---------- */
+function openProfile() {
+  const pl = LS.get('vr_plan', null), pro = VR.proStatus(), last = LS.get('vr_last', null);
+  const st = Object.values(LS.get('vr_status', {}));
+  const nb = k => st.filter(x => k.includes(x)).length;
+  const formule = pro ? (VR.PLANS.find(x => x.id === pro.plan) || {}).name || 'Abonné' : 'Gratuit';
+  const name = pl && pl.prenom ? pl.prenom : 'Invité';
+  $('#profBody').innerHTML = `<div class="prof-id"><div class="prof-av" aria-hidden="true">${esc(name[0].toUpperCase())}</div>
+    <div><h3 id="profName">${esc(name)}</h3><p class="fine" style="margin:0">📍 ${esc((last && last.name) || (pl && pl.city) || 'Aucune ville scannée')}</p></div></div>
+    <div class="kpis">
+      <div><b>${esc(formule)}</b>${pro ? 'jusqu’au ' + new Date(pro.until).toLocaleDateString('fr-FR') : 'formule actuelle'}</div>
+      <div><b>${pl && pl.goal ? esc(pl.goal) + ' €' : '—'}</b>objectif par mois</div>
+      <div><b>${nb(['contacted', 'interested', 'signed', 'no'])}</b>commerces contactés</div>
+      <div><b>${nb(['signed'])}</b>sites signés</div>
+    </div>
+    <div class="prof-act">
+      ${pl ? '<a class="btn btn-main btn-sm" href="plan.html">Mon plan</a><button class="btn btn-ghost btn-sm" type="button" id="profEdit">Modifier mes réponses</button>' : '<button class="btn btn-main btn-sm" type="button" id="profEdit">Faire mon plan · 1 min</button>'}
+      ${pro ? `<a class="btn btn-ghost btn-sm" href="${esc(VR.PORTAL)}" target="_blank" rel="noopener">Gérer l’abonnement</a>` : '<button class="btn btn-ghost btn-sm js-pay" type="button">Voir les formules</button>'}
+    </div>`;
+  openDlg($('#profDlg'));
+}
+$$('.js-prof').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openProfile(); }));
+$('#profBody').addEventListener('click', e => {
+  if (e.target.closest('#profEdit')) { $('#profDlg').close(); openQuiz(); }
+  if (e.target.closest('.js-pay')) $('#profDlg').close();
+});
 
 /* ---------- Questionnaire du plan gratuit ---------- */
 const QUIZ = [
