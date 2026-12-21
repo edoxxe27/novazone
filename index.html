@@ -507,6 +507,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       <div class="seg" role="group" aria-label="Filtrer par présence en ligne">
         <button type="button" data-f="none" aria-pressed="true">Aucun site</button>
         <button type="button" data-f="social" aria-pressed="false">Réseaux</button>
+        <button type="button" data-f="phone" aria-pressed="false">📞 Tél.</button>
         <button type="button" data-f="probable" aria-pressed="false">Écartés</button>
         <button type="button" data-f="all" aria-pressed="false">Tous</button>
       </div>
@@ -1190,7 +1191,7 @@ function allItems() { return current ? manualFor(current.city.id).concat(current
 function filtered() {
   const q = filters.q.trim().toLowerCase();
   return allItems().filter(it =>
-    (filters.cat === 'all' || catOf(it) === filters.cat) &&
+    (filters.cat === 'all' || catOf(it) === filters.cat || (filters.cat === 'phone' && it.phone && catOf(it) !== 'probable')) &&
     (!filters.trade || it.trade === filters.trade) &&
     (!filters.status || (statusMap[it.id] || 'todo') === filters.status) &&
     (!q || (it.name + ' ' + it.addr + ' ' + TR[it.trade].label).toLowerCase().includes(q)));
@@ -1212,10 +1213,11 @@ function animateCount(n) {
 let lastCount = -1;
 function renderCounts() {
   const items = allItems();
-  const n = { none: 0, social: 0, probable: 0 };
+  const n = { none: 0, social: 0, probable: 0, phone: 0 };
   const byTrade = {};
   items.forEach(i => {
     const c = catOf(i); n[c]++;
+    if (i.phone && c !== 'probable') n.phone++;
     if (c === 'none') byTrade[i.trade] = (byTrade[i.trade] || 0) + 1;
   });
   if (n.none !== lastCount) {
@@ -1225,6 +1227,7 @@ function renderCounts() {
   const top = Object.entries(byTrade).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $('#pills').innerHTML =
     `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${n.social} avec réseaux sociaux seulement</button>` +
+    `<button class="pill" type="button" data-pf="phone">📞 ${n.phone} avec numéro de téléphone</button>` +
     `<button class="pill" type="button" data-pf="probable"><i class="dot-g"></i>${n.probable} site probable, écartés</button>` +
     top.map(([k, v]) => `<button class="pill" type="button" data-pt="${esc(k)}">${esc(TR[k].icon)} ${v} ${esc(TR[k].label.toLowerCase())}</button>`).join('');
 }
@@ -1261,7 +1264,7 @@ function renderList(fit) {
         <button class="open" type="button" aria-label="Commerce verrouillé : ${esc(TR[it.trade].label)}. Voir les formules"><b>${esc(TR[it.trade].icon)} Commerce verrouillé</b><small>🔒 ${esc(it.sub || TR[it.trade].label)} · débloque-le avec une formule</small></button>
       </li>`;
       return `<li class="pitem ${c}" data-id="${esc(it.id)}">
-        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
+        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${it.phone ? ' · 📞 ' + esc(it.phone) : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
         <select class="st-${st}" aria-label="Statut de ${esc(it.name)}">${STATUSES.map(([k, l]) => `<option value="${k}"${k === st ? ' selected' : ''}>${l}</option>`).join('')}</select>
       </li>`;
     }).join('') + (nLocked ? `<li class="lockcard"><p><b>${nLocked} commerce${nLocked > 1 ? 's' : ''} verrouillé${nLocked > 1 ? 's' : ''}</b> dans cette liste. Le plan gratuit débloque ${VR.FREE_LIMIT} commerces par ville.</p><button class="btn btn-main btn-sm js-pay" type="button">Débloquer toute la ville</button></li>` : '');
