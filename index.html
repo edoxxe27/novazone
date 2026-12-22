@@ -1603,6 +1603,14 @@ ${link}
   return out;
 }
 
+// Pseudo (« @boulangerie ») ou lien complet : toujours un lien https
+function socialUrl(v, host) { v = String(v).trim(); return /^https?:\/\//i.test(v) ? v : 'https://' + host + '/' + v.replace(/^@/, ''); }
+function smsHref(it) {
+  const me = (LS.get('vr_devis_cfg', {}).name || '').trim();
+  const body = `Bonjour, voici la maquette du site que j'ai préparée pour ${it.name}, offerte et sans engagement : ${demoUrl(siteData(it))}` + (me ? `\n${me}` : '');
+  return 'sms:' + it.phone.split(/[;,]/)[0].replace(/[^\d+]/g, '') + '?&body=' + encodeURIComponent(body);
+}
+
 function selectTab(tab) {
   fTab = tab;
   $$('#fTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
@@ -1634,6 +1642,9 @@ function renderPanel() {
     <div class="row" style="margin-top:10px">
       <button class="btn btn-main" id="copyScript" type="button">📋 Copier le texte</button>
       ${isEmail && fItem.email ? `<a class="btn btn-ghost" id="mailto">✉️ Ouvrir ma messagerie</a>` : ''}
+      ${fTab === 'phone' && fItem.phone ? `<a class="btn btn-ghost" href="${esc(smsHref(fItem))}">💬 Envoyer le lien par SMS</a>` : ''}
+      ${fTab === 'insta' ? [[fItem.ig, 'instagram.com', '📷 Ouvrir son Instagram'], [fItem.fb, 'facebook.com', '👍 Ouvrir son Facebook']].filter(x => x[0])
+        .map(([v, host, label]) => `<a class="btn btn-ghost" href="${esc(socialUrl(v, host))}" target="_blank" rel="noopener">${label}</a>`).join('') : ''}
     </div>`;
   const ta = $('#scriptTxt');
   const refresh = () => {
