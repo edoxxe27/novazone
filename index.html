@@ -25,6 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
+[hidden]{display:none!important}
 :root{
   --night:#050b1f;--deep:#0a1433;--panel:#0f1b42;--panel2:#13235a;--line:rgba(160,190,255,.16);
   --ink:#eef3ff;--muted:#9fb0d8;--blue:#4f8cff;--blue2:#2f6bff;--yellow:#facc15;--green:#34d399;--red:#f87171;
@@ -171,6 +172,8 @@ select{cursor:pointer}
 .counter .lbl{color:var(--ink);font-weight:600;margin:4px 0 10px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);cursor:pointer;min-height:44px;font-family:var(--fb)}
+.pill-due{border-color:rgba(255,210,63,.55);color:#ffe28a}.pill-due[aria-pressed=true]{background:rgba(255,210,63,.18)}
+.pitem .due{color:#ffe28a}
 .pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .dot-b{background:var(--blue)}.dot-y{background:var(--yellow)}.dot-g{background:#94a3b8}
 .map-note{position:absolute;z-index:500;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted)}
@@ -723,6 +726,14 @@ const LS = {
 };
 const statusMap = LS.get('vr_status', {});
 const siteMap = LS.get('vr_site', {});
+const statusTs = LS.get('vr_status_ts', {}); // id -> date du dernier changement de statut
+// Contacté ou intéressé depuis 3 jours ou plus, sans nouvelle : à relancer
+function dueDays(it) {
+  const st = statusMap[it.id], ts = statusTs[it.id];
+  if ((st !== 'contacted' && st !== 'interested') || !ts) return 0;
+  const d = Math.floor((Date.now() - ts) / 864e5);
+  return d >= 3 ? d : 0;
+}
 
 /* ---------- Utilitaires ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1248,7 +1259,7 @@ function drawMarkers(list, fit) {
 }
 
 /* ---------- Liste des prospects ---------- */
-const filters = { cat: 'none', trade: '', status: '', q: '' };
+const filters = { cat: 'none', trade: '', status: '', q: '', due: false };
 let shown = 150;
 function manualFor(cityId) { return LS.get('vr_manual', []).filter(m => m.scan === cityId); }
 function allItems() { return current ? manualFor(current.city.id).concat(current.items) : []; }
@@ -1258,6 +1269,7 @@ function filtered() {
     (filters.cat === 'all' || catOf(it) === filters.cat || (filters.cat === 'phone' && it.phone && catOf(it) !== 'probable')) &&
     (!filters.trade || it.trade === filters.trade) &&
     (!filters.status || (statusMap[it.id] || 'todo') === filters.status) &&
+    (!filters.due || dueDays(it) > 0) &&
     (!q || (it.name + ' ' + it.addr + ' ' + TR[it.trade].label).toLowerCase().includes(q)));
 }
 
@@ -1279,8 +1291,10 @@ function renderCounts() {
   const items = allItems();
   const n = { none: 0, social: 0, probable: 0, phone: 0 };
   const byTrade = {};
+  let due = 0;
   items.forEach(i => {
     const c = catOf(i); n[c]++;
+    if (dueDays(i) && !isLocked(i)) due++;
     if (i.phone && c !== 'probable') n.phone++;
     if (c === 'none') byTrade[i.trade] = (byTrade[i.trade] || 0) + 1;
   });
@@ -1289,7 +1303,9 @@ function renderCounts() {
     lastCount = n.none;
   }
   const top = Object.entries(byTrade).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!due) filters.due = false;
   $('#pills').innerHTML =
+    (due ? `<button class="pill pill-due" type="button" data-due aria-pressed="${filters.due}">🔔 ${due} à relancer</button>` : '') +
     `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${n.social} avec réseaux sociaux seulement</button>` +
     `<button class="pill" type="button" data-pf="phone">📞 ${n.phone} avec numéro de téléphone</button>` +
     `<button class="pill" type="button" data-pf="probable"><i class="dot-g"></i>${n.probable} site probable, écartés</button>` +
@@ -1328,7 +1344,7 @@ function renderList(fit) {
         <button class="open" type="button" aria-label="Commerce verrouillé : ${esc(TR[it.trade].label)}. Voir les formules"><b>${esc(TR[it.trade].icon)} Commerce verrouillé</b><small>🔒 ${esc(it.sub || TR[it.trade].label)} · débloque-le avec une formule</small></button>
       </li>`;
       return `<li class="pitem ${c}" data-id="${esc(it.id)}">
-        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${it.phone ? ' · 📞 ' + esc(it.phone) : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
+        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${dueDays(it) ? `<span class="due">🔔 À relancer (${dueDays(it)} j)</span> · ` : ''}${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${it.phone ? ' · 📞 ' + esc(it.phone) : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
         <select class="st-${st}" aria-label="Statut de ${esc(it.name)}">${STATUSES.map(([k, l]) => `<option value="${k}"${k === st ? ' selected' : ''}>${l}</option>`).join('')}</select>
       </li>`;
     }).join('') + (nLocked ? `<li class="lockcard"><p><b>${nLocked} commerce${nLocked > 1 ? 's' : ''} verrouillé${nLocked > 1 ? 's' : ''}</b> dans cette liste. Le plan gratuit débloque ${VR.FREE_LIMIT} commerces par ville.</p><button class="btn btn-main btn-sm js-pay" type="button">Débloquer toute la ville</button></li>` : '');
@@ -1352,15 +1368,22 @@ $('#plist').addEventListener('change', e => {
 });
 function setStatusFor(id, st) {
   statusMap[id] = st; LS.set('vr_status', statusMap);
+  statusTs[id] = Date.now(); LS.set('vr_status_ts', statusTs);
+  if (current) renderCounts();
   toast('Statut : ' + STATUS_LABEL[st]);
 }
 $$('.seg button').forEach(b => b.addEventListener('click', () => {
-  filters.cat = b.dataset.f;
+  filters.cat = b.dataset.f; filters.due = false;
   $$('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   shown = 150; renderList(false);
 }));
 $('#pills').addEventListener('click', e => {
   const p = e.target.closest('.pill'); if (!p) return;
+  if (p.hasAttribute('data-due')) {
+    const on = !filters.due;
+    if (on && filters.cat !== 'all') $('.seg button[data-f="all"]').click();
+    filters.due = on; shown = 150; renderCounts(); renderList(false); return;
+  }
   if (p.dataset.pf) $(`.seg button[data-f="${p.dataset.pf}"]`).click();
   if (p.dataset.pt) { if (filters.cat !== 'none') $('.seg button[data-f="none"]').click(); filters.trade = p.dataset.pt; $('#tradeFilter').value = p.dataset.pt; shown = 150; renderList(false); }
 });
