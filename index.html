@@ -1713,7 +1713,7 @@ function openDevis() {
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Devis ${esc(ref)} — ${esc(it.name)}</title>
 <style>
 body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1b1b1f;margin:0;background:#eef0f4}
-.page{max-width:800px;margin:24px auto;background:#fff;padding:48px;box-shadow:0 10px 40px rgba(0,0,0,.08);border-radius:8px}
+.page{overflow-wrap:anywhere;max-width:800px;margin:24px auto;background:#fff;padding:48px;box-shadow:0 10px 40px rgba(0,0,0,.08);border-radius:8px}
 h1{font-size:30px;margin:0;letter-spacing:-.01em}.muted{color:#666}
 .top{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:36px}
 .box{border:1px solid #ddd;border-radius:8px;padding:14px 16px;min-width:240px}
@@ -1729,7 +1729,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .bar button{min-height:44px;padding:0 20px;border-radius:99px;border:0;background:#111;color:#fff;font-weight:600;cursor:pointer;font-size:15px}
 small{font-size:12px}
 @media print{body{background:#fff}.page{box-shadow:none;margin:0;padding:24px}.bar{display:none}}
-@media (max-width:600px){.page{padding:22px}.sign{grid-template-columns:1fr}}
+@media (max-width:600px){.page{padding:22px;margin:12px}.sign{grid-template-columns:1fr}th,td{padding:10px 6px}}
 </style></head><body>
 <div class="bar"><button onclick="window.print()">🖨️ Imprimer / PDF</button></div>
 <div class="page">
@@ -1741,7 +1741,7 @@ small{font-size:12px}
   <table>
     <thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">Prix</th></tr></thead>
     <tbody>
-      <tr><td><b>Création d'un site vitrine</b><br><small class="muted">Site une page adapté au mobile pour ${esc(t.label.toLowerCase())} : présentation, prestations, horaires, plan d'accès, bouton d'appel. Intégration des textes et photos fournis, mise en ligne.<br>Maquette : ${esc(link.length > 90 ? link.slice(0, 90) + '…' : link)}</small></td><td class="n">1</td><td class="n">${esc(fmtEur(price))}</td></tr>
+      <tr><td><b>Création d'un site vitrine</b><br><small class="muted">Site une page adapté au mobile pour ${esc(t.label.toLowerCase())} : présentation, prestations, horaires, plan d'accès, bouton d'appel. Intégration des textes et photos fournis, mise en ligne.<br>Maquette : <a href="${esc(link)}">voir la maquette en ligne</a></small></td><td class="n">1</td><td class="n">${esc(fmtEur(price))}</td></tr>
       ${maint ? `<tr><td><b>Maintenance et hébergement</b><br><small class="muted">Hébergement, mises à jour des horaires et petites modifications. Sans engagement, résiliable chaque mois.</small></td><td class="n">mensuel</td><td class="n">${esc(fmtEur(maint))} / mois</td></tr>` : ''}
       <tr class="tot"><td>Total création</td><td></td><td class="n">${esc(fmtEur(price))}</td></tr>
     </tbody>
