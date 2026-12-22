@@ -409,10 +409,17 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
     const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
     const txt = hours[todayIdx].text;
     if (/24h\/24/.test(txt)) return { open: true, label: 'Ouvert 24h/24' };
-    const ranges = [...txt.matchAll(/(\d+)h(\d*) – (\d+)h(\d*)/g)].map(m => [m[1] * 60 + (+m[2] || 0), m[3] * 60 + (+m[4] || 0), m[3] + 'h' + m[4], m[1] + 'h' + m[2]]);
+    const rangesOf = t => [...t.matchAll(/(\d+)h(\d*) – (\d+)h(\d*)/g)].map(m => [m[1] * 60 + (+m[2] || 0), m[3] * 60 + (+m[4] || 0), m[3] + 'h' + m[4], m[1] + 'h' + m[2]]);
+    const ranges = rangesOf(txt);
     for (const [a, b, endTxt] of ranges) { const end = b <= a ? b + 1440 : b; if (mins >= a && mins < end) return { open: true, label: 'Ouvert · ferme à ' + endTxt }; }
     const next = ranges.find(r => r[0] > mins);
-    return { open: false, label: next ? 'Fermé · ouvre à ' + next[3] : 'Fermé aujourd’hui' };
+    if (next) return { open: false, label: 'Fermé · ouvre à ' + next[3] };
+    // Prochain jour d'ouverture : « demain » ou le nom du jour
+    for (let k = 1; k < 7; k++) {
+      const r = rangesOf(hours[(todayIdx + k) % 7].text)[0];
+      if (r) return { open: false, label: 'Fermé · ouvre ' + (k === 1 ? 'demain' : hours[(todayIdx + k) % 7].day.toLowerCase()) + ' à ' + r[3] };
+    }
+    return { open: false, label: 'Fermé aujourd’hui' };
   }
   const st = openStatus();
   const openPill = st ? `<p class="open${st.open ? '' : ' closed'}"><i aria-hidden="true"></i>${esc(st.label)}</p>` : '';
