@@ -236,6 +236,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .badge.g{background:rgba(148,163,184,.2);color:#cbd5e1}
 .verif{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
 .verif p{margin:0 0 8px;font-size:.92rem}
+.fnote{margin-top:12px;align-items:flex-start}.fnote textarea{min-height:76px}
 .verif .row>*{flex:0 1 auto}
 
 .toast{position:fixed;z-index:2000;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--night);font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.25s ease;pointer-events:none;max-width:calc(100vw - 32px)}
@@ -644,6 +645,10 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <label class="field" style="margin:0">Téléphone<a class="btn btn-ghost" id="fTel" style="justify-content:flex-start;overflow:hidden">—</a></label>
       </div>
       <div class="verif" id="fVerif" aria-live="polite"></div>
+      <div class="row fnote">
+        <label class="field" style="flex:3 1 220px;margin:0">Ma note<small>Visible seulement par toi · 500 caractères max.</small><textarea id="fNote" maxlength="500" rows="2" placeholder="Ex. : repasser jeudi, voir la gérante"></textarea></label>
+        <label class="field" style="flex:1 1 150px;margin:0">Relancer le<small>Facultatif</small><input id="fDue" type="date"></label>
+      </div>
       <div class="tabs" role="tablist" aria-label="Scripts et devis" id="fTabs">
         <button role="tab" type="button" data-tab="shop" aria-selected="true">🏪 En boutique</button>
         <button role="tab" type="button" data-tab="insta" aria-selected="false">📱 DM Insta</button>
@@ -735,6 +740,10 @@ const LS = {
 const statusMap = LS.get('vr_status', {});
 const siteMap = LS.get('vr_site', {});
 const statusTs = LS.get('vr_status_ts', {}); // id -> date du dernier changement de statut
+const notes = LS.get('vr_notes', {}); // id -> { note, due: 'AAAA-MM-JJ', name }
+const localDay = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const noteDue = it => { const n = notes[it.id]; return !!(n && n.due && n.due <= localDay()); };
+const isDue = it => dueDays(it) > 0 || noteDue(it);
 // Contacté ou intéressé depuis 3 jours ou plus, sans nouvelle : à relancer
 function dueDays(it) {
   const st = statusMap[it.id], ts = statusTs[it.id];
@@ -1277,7 +1286,7 @@ function filtered() {
     (filters.cat === 'all' || catOf(it) === filters.cat || (filters.cat === 'phone' && it.phone && catOf(it) !== 'probable')) &&
     (!filters.trade || it.trade === filters.trade) &&
     (!filters.status || (statusMap[it.id] || 'todo') === filters.status) &&
-    (!filters.due || dueDays(it) > 0) &&
+    (!filters.due || isDue(it)) &&
     (!q || (it.name + ' ' + it.addr + ' ' + TR[it.trade].label).toLowerCase().includes(q)));
 }
 
@@ -1302,7 +1311,7 @@ function renderCounts() {
   let due = 0;
   items.forEach(i => {
     const c = catOf(i); n[c]++;
-    if (dueDays(i) && !isLocked(i)) due++;
+    if (isDue(i) && !isLocked(i)) due++;
     if (i.phone && c !== 'probable') n.phone++;
     if (c === 'none') byTrade[i.trade] = (byTrade[i.trade] || 0) + 1;
   });
@@ -1352,7 +1361,7 @@ function renderList(fit) {
         <button class="open" type="button" aria-label="Commerce verrouillé : ${esc(TR[it.trade].label)}. Voir les formules"><b>${esc(TR[it.trade].icon)} Commerce verrouillé</b><small>🔒 ${esc(it.sub || TR[it.trade].label)} · débloque-le avec une formule</small></button>
       </li>`;
       return `<li class="pitem ${c}" data-id="${esc(it.id)}">
-        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${dueDays(it) ? `<span class="due">🔔 À relancer (${dueDays(it)} j)</span> · ` : ''}${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${it.phone ? ' · 📞 ' + esc(it.phone) : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
+        <button class="open" type="button"><b>${esc(TR[it.trade].icon)} ${esc(it.name)}</b><small>${isDue(it) ? `<span class="due">🔔 À relancer${dueDays(it) ? ` (${dueDays(it)} j)` : ''}</span> · ` : ''}${esc(it.sub || TR[it.trade].label)}${it.addr ? ' · ' + esc(it.addr) : ''}${c === 'social' ? ' · réseaux seulement' : ''}${it.phone ? ' · 📞 ' + esc(it.phone) : ''}${c === 'probable' ? ' · site probable : ' + esc(siteOf(it)) : ''}${it.manual ? ' · ajout manuel' : ''}</small></button>
         <select class="st-${st}" aria-label="Statut de ${esc(it.name)}">${STATUSES.map(([k, l]) => `<option value="${k}"${k === st ? ' selected' : ''}>${l}</option>`).join('')}</select>
       </li>`;
     }).join('') + (nLocked ? `<li class="lockcard"><p><b>${nLocked} commerce${nLocked > 1 ? 's' : ''} verrouillé${nLocked > 1 ? 's' : ''}</b> dans cette liste. Le plan gratuit débloque ${VR.FREE_LIMIT} commerces par ville.</p><button class="btn btn-main btn-sm js-pay" type="button">Débloquer toute la ville</button></li>` : '');
@@ -1499,6 +1508,7 @@ function openFiche(it) {
   $('#fName').textContent = it.name;
   $('#fMeta').textContent = [t.icon + ' ' + (it.sub || t.label), [it.addr, it.postcode, it.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
   $('#fStatus').value = statusMap[it.id] || 'todo';
+  $('#fNote').value = (notes[it.id] || {}).note || ''; $('#fDue').value = (notes[it.id] || {}).due || '';
   const tel = $('#fTel');
   if (it.phone) { tel.textContent = '📞 ' + it.phone; tel.href = 'tel:' + it.phone.replace(/[^\d+]/g, ''); tel.removeAttribute('aria-disabled'); }
   else { tel.textContent = 'Non renseigné'; tel.removeAttribute('href'); tel.setAttribute('aria-disabled', 'true'); }
@@ -1534,6 +1544,13 @@ $('#fVerif').addEventListener('click', e => {
   toast(b.dataset.pres === 'site' ? 'Commerce écarté de tes prospects' : 'Mis à jour');
 });
 $('#fStatus').addEventListener('change', e => { setStatusFor(fItem.id, e.target.value); renderList(false); });
+function saveNote() {
+  const note = $('#fNote').value.trim().slice(0, 500), due = /^\d{4}-\d{2}-\d{2}$/.test($('#fDue').value) ? $('#fDue').value : '';
+  if (note || due) notes[fItem.id] = { note, due, name: fItem.name }; else delete notes[fItem.id];
+  LS.set('vr_notes', notes);
+}
+$('#fNote').addEventListener('input', saveNote);
+$('#fDue').addEventListener('change', () => { saveNote(); if (current) { renderCounts(); renderList(false); } });
 
 function saveSite(patch) {
   siteMap[fItem.id] = Object.assign({}, siteMap[fItem.id] || {}, patch);

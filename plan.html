@@ -111,10 +111,21 @@ function subCard() {
   </section>`;
 }
 
+// Commerces dont la date de relance (choisie dans la fiche) est arrivée
+function dueCard() {
+  const d = new Date(), today = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const due = Object.values(LS.get('vr_notes', {})).filter(n => n && typeof n.due === 'string' && n.due <= today).sort((a, b) => a.due < b.due ? -1 : 1);
+  if (!due.length) return '';
+  const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  return `<section class="card"><p class="kick">🔔 À relancer · ${due.length}</p>
+    <ul class="log">${due.map(n => `<li><div><b>${esc(n.name || 'Commerce')}</b> <small>· prévu le ${esc(fd(n.due))}</small>${n.note ? `<p class="muted">${esc(n.note)}</p>` : ''}</div></li>`).join('')}</ul>
+    <p class="fine" style="margin:10px 0 0">Ouvre le commerce sur <a href="index.html">la carte</a> pour changer la date ou le statut.</p>
+  </section>`;
+}
 function render() {
   const plan = LS.get('vr_plan', null), main = $('#main');
   if (!plan || !plan.prenom) {
-    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>${subCard()}`;
+    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>${dueCard()}${subCard()}`;
     return;
   }
   const P = VR.planCalc(plan), status = LS.get('vr_status', {}), vals = Object.values(status);
@@ -131,6 +142,7 @@ function render() {
     <p class="fine">${signed} site${signed > 1 ? 's' : ''} signé${signed > 1 ? 's' : ''} sur ${P.sales} visé${P.sales > 1 ? 's' : ''} · ${contacted} commerce${contacted > 1 ? 's' : ''} contacté${contacted > 1 ? 's' : ''} au total</p>
     <div class="kpis"><div><b>${eur(P.price)}</b>prix conseillé</div><div><b>${P.perWeek}</b>contacts / semaine</div><div><b>~${P.weeks} sem.</b>avant le 1er client</div><div><b>${esc(plan.city || '—')}</b>ta ville</div></div>
   </section>
+  ${dueCard()}
   <section class="card"><p class="kick">Aujourd’hui</p>
     <div class="today"><div><b>${today}</b> <span class="muted">/ ${perDay} commerces contactés</span></div>
       <div class="row"><button class="btn btn-ghost btn-sm" type="button" data-d="-1" aria-label="Retirer un contact">−1</button><button class="btn btn-main btn-sm" type="button" data-d="1">+1 contacté</button></div></div>
