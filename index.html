@@ -1520,7 +1520,9 @@ function scripts(it) {
   const tl = t.label.toLowerCase();
   const price = fmtEur(+$('#rPrice').value);
   const stop = ($('#optStop') ? $('#optStop').checked : true);
-  return {
+  const me = (LS.get('vr_devis_cfg', {}).name || '').trim();
+  const fill = s => me ? s.replace(/\[Ton prénom Nom\]/g, me).replace(/\[Ton prénom\]/g, me.split(/\s+/)[0]) : s;
+  const out = {
     shop:
 `Bonjour ! Je m'appelle [Ton prénom], je crée des sites internet pour les commerces de ${c}.
 
@@ -1597,6 +1599,8 @@ ${link}
 « Quelqu'un de ma famille peut me le faire. »
 → Très bien ! S'il manque de temps, la maquette est prête, et je m'occupe aussi de l'hébergement et des mises à jour (horaires, fermetures, nouveautés).`
   };
+  for (const k in out) out[k] = fill(out[k]);
+  return out;
 }
 
 function selectTab(tab) {
@@ -1623,7 +1627,9 @@ function renderPanel() {
     return;
   }
   const isEmail = fTab === 'email';
-  p.innerHTML = (isEmail ? `<label class="check"><input type="checkbox" id="optStop" checked> Ajouter la mention de désinscription « STOP »</label>` : '') +
+  const askName = !(LS.get('vr_devis_cfg', {}).name || '').trim();
+  p.innerHTML = (askName ? `<label class="field">Ton prénom et nom<small>Remplace [Ton prénom] dans les scripts et sert pour le devis</small><input id="meName" maxlength="80" autocomplete="name" placeholder="Prénom Nom"></label>` : '') +
+    (isEmail ? `<label class="check"><input type="checkbox" id="optStop" checked> Ajouter la mention de désinscription « STOP »</label>` : '') +
     `<label class="sr" for="scriptTxt">Script</label><textarea id="scriptTxt" readonly></textarea>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-main" id="copyScript" type="button">📋 Copier le texte</button>
@@ -1640,6 +1646,7 @@ function renderPanel() {
       m.href = 'mailto:' + encodeURIComponent(fItem.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.slice(2).join('\n'));
     }
   };
+  if (askName) $('#meName').addEventListener('input', e => { LS.set('vr_devis_cfg', Object.assign(LS.get('vr_devis_cfg', {}), { name: e.target.value.trim() })); refresh(); });
   if (isEmail) { const cb = $('#optStop'); cb.checked = LS.get('vr_stop', true); cb.addEventListener('change', () => { LS.set('vr_stop', cb.checked); refresh(); }); }
   refresh();
   $('#copyScript').addEventListener('click', async () => toast(await copyText(ta.value) ? 'Texte copié ✓' : 'Copie impossible'));
