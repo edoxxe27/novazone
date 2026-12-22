@@ -416,9 +416,9 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div id="home" class="layer">
   <header class="nav"><div class="wrap">
     <a class="logo" href="#top" aria-label="Novazone, accueil"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
-    <details class="nav-menu"><summary aria-label="Menu">☰</summary><nav aria-label="Sections (mobile)"><a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a></nav></details>
+    <details class="nav-menu"><summary aria-label="Menu">☰</summary><nav aria-label="Sections (mobile)"><a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="#tarifs" class="js-pay">Tarifs</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a></nav></details>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a>
+      <a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="#tarifs" class="js-pay">Tarifs</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a>
     </nav>
     <button class="btn btn-ghost btn-sm js-scan" type="button">Scanner</button>
   </div></header>
@@ -501,7 +501,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <h2 class="big">Ton plan gratuit, calculé pour toi.</h2>
         <p class="lead" style="margin:0 auto 26px">7 questions sur ton temps, ton objectif et ta ville. On te dit combien de commerces contacter par semaine, puis on te montre les premiers de ta ville.</p>
         <button class="btn btn-main js-scan js-plancta" type="button" style="min-height:58px;padding:0 30px">Répondre aux 7 questions</button>
-        <p class="fine" style="margin-top:14px">Sans carte bancaire · Aucun revenu garanti</p>
+        <p class="fine" style="margin-top:14px">Sans carte bancaire · Aucun revenu garanti · <a href="#tarifs" class="js-pay" style="white-space:nowrap">Voir les tarifs</a></p>
       </div>
     </section>
   </main>
@@ -1752,7 +1752,7 @@ function isLocked(it) {
   if (!current || it.manual || VR.proStatus()) return false;
   return !LS.get('vr_free_' + current.city.id, []).includes(it.id);
 }
-document.addEventListener('click', e => { if (e.target.closest('.js-pay')) openPay(); });
+document.addEventListener('click', e => { const j = e.target.closest('.js-pay'); if (!j) return; if (j.tagName === 'A') e.preventDefault(); openPay(); });
 
 /* ---------- Questionnaire du plan gratuit ---------- */
 const QUIZ = [
