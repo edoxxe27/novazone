@@ -219,7 +219,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .fiche .dlg-in{height:100%;overflow:auto;padding:18px}
 .fiche-grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:980px){.fiche-grid{grid-template-columns:400px 1fr}}
-.fiche .meta{color:var(--muted);margin:4px 0 0;font-size:.92rem}
+.fiche .meta{display:block;padding:0;border:0;font:inherit;color:var(--muted);margin:4px 0 0;font-size:.92rem}
 .phone{background:#000;border-radius:30px;padding:10px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .phone iframe{display:block;width:100%;height:min(62vh,640px);border:0;border-radius:22px;background:#fff}
 .ftools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -228,6 +228,10 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:14px 0 10px;scrollbar-width:thin}
 .tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 .9rem var(--fb);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--night)}
+/* Fondu sur le bord quand d'autres onglets sont cachés : montre que la barre défile */
+.tabs.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.tabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
+.tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 .tabpanel textarea{min-height:300px;font-size:.95rem}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.92rem;cursor:pointer}
 .check input{width:22px;height:22px;min-height:0;accent-color:var(--yellow)}
@@ -1396,11 +1400,14 @@ $$('.seg button').forEach(b => b.addEventListener('click', () => {
   $$('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   shown = 150; renderList(false);
 }));
+let dueCat = null;
 $('#pills').addEventListener('click', e => {
   const p = e.target.closest('.pill'); if (!p) return;
   if (p.hasAttribute('data-due')) {
     const on = !filters.due;
-    if (on && filters.cat !== 'all') $('.seg button[data-f="all"]').click();
+    if (on) { dueCat = filters.cat; if (filters.cat !== 'all') $('.seg button[data-f="all"]').click(); }
+    // En décochant, on revient à l'onglet choisi avant d'activer le filtre
+    else if (dueCat && dueCat !== filters.cat) $(`.seg button[data-f="${dueCat}"]`).click();
     filters.due = on; shown = 150; renderCounts(); renderList(false); return;
   }
   if (p.dataset.pf) $(`.seg button[data-f="${p.dataset.pf}"]`).click();
@@ -1681,9 +1688,21 @@ function smsHref(it) {
   return 'sms:' + it.phone.split(/[;,]/)[0].replace(/[^\d+]/g, '') + '?&body=' + encodeURIComponent(body);
 }
 
+const tabsEl = $('#fTabs');
+function tabFade() {
+  const x = tabsEl.scrollLeft, max = tabsEl.scrollWidth - tabsEl.clientWidth;
+  tabsEl.classList.toggle('fade-l', x > 4); tabsEl.classList.toggle('fade-r', x < max - 4);
+}
+tabsEl.addEventListener('scroll', tabFade, { passive: true }); addEventListener('resize', tabFade);
 function selectTab(tab) {
   fTab = tab;
   $$('#fTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  const sel = $('#fTabs [aria-selected="true"]');
+  if (sel && fiche.open) { // centre l'onglet choisi dans la barre, sans faire défiler la fiche
+    const r = sel.getBoundingClientRect(), t = tabsEl.getBoundingClientRect();
+    tabsEl.scrollTo({ left: tabsEl.scrollLeft + r.left - t.left - (t.width - r.width) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  tabFade();
   renderPanel();
 }
 $('#fTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.tab); });
