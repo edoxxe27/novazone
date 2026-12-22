@@ -26,7 +26,7 @@ a{color:#9cc1ff}
 .wrap{max-width:920px;margin:0 auto;padding:0 20px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;border-bottom:1px solid var(--line);margin-bottom:40px}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1180px;width:100%}
-.logo{display:flex;align-items:center;gap:10px;min-height:44px;font-family:var(--fh);font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none}
+.logo{display:flex;align-items:center;gap:10px;min-height:44px;min-width:44px;font-family:var(--fh);font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none}
 .logo-mk{width:34px;height:34px;filter:drop-shadow(0 0 10px rgba(62,230,255,.45))}.logo-z{background:linear-gradient(90deg,#3ee6ff,#5b8cff 50%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 1rem/1 var(--fb);cursor:pointer;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.06);transition:background .15s,transform .15s}
@@ -50,7 +50,7 @@ a{color:#9cc1ff}
 .checks{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 24px}
 .checks li{display:flex;gap:10px}.checks li::before{content:"✓";color:var(--yellow);font-weight:700}
 details{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;color:var(--muted)}
-summary{cursor:pointer;min-height:32px;font-weight:600}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .stats div{border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--muted);font-size:.88rem;background:rgba(255,255,255,.02)}
 .stats b{display:block;font:800 2rem/1.1 var(--fh);color:var(--ink);margin-bottom:4px}
@@ -69,12 +69,12 @@ summary{cursor:pointer;min-height:32px;font-weight:600}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="logo" href="index.html"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
+  <a class="logo" href="index.html" aria-label="Novazone, accueil"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
   <nav class="row" aria-label="Navigation"><a class="btn btn-ghost btn-sm" href="plan.html">Mon plan</a><a class="btn btn-ghost btn-sm" href="index.html">La carte</a></nav>
 </div></header>
 <main class="wrap" id="main"></main>
 <footer class="wrap"><p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton profil est enregistré sur cet appareil.</p></footer>
-<script src="trades.js?v=10"></script>
+<script src="trades.js?v=11"></script>
 <script>
 (function () {
 'use strict';
