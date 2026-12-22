@@ -510,6 +510,14 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       </div>
     </section>
 
+    <section class="s" id="tarifs" style="background:rgba(5,11,31,.45)">
+      <div class="wrap">
+        <p class="kick">Tarifs</p>
+        <p class="lead" id="homePlansLead"></p>
+        <div class="plans" id="homePlans"></div>
+      </div>
+    </section>
+
     <section class="s cta-end" id="go" style="background:rgba(5,11,31,.45)">
       <div class="wrap">
         <p class="kick">C'est parti</p>
@@ -1845,9 +1853,17 @@ function renderPlanResult() {
 
 /* ---------- Abonnement ---------- */
 const payDlg = $('#payDlg');
+const PERKS = ['Tous les commerces sans site de ta ville', 'Toutes les villes de 10 pays', 'Maquettes illimitées pour 19 métiers', 'Scripts, devis et suivi des prospects', 'Export CSV complet'];
+const planEur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
+// Section Tarifs de l'accueil : chaque bouton ouvre le dialogue (case des conditions obligatoire), jamais Stripe directement
+$('#homePlansLead').textContent = `Gratuit pour ${VR.FREE_LIMIT} commerces par ville. Chaque formule débloque tout, partout : seule la durée change.`;
+$('#homePlans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Le plus choisi</span>' : ''}
+  <h3>${esc(p.name)}</h3><div class="price">${planEur(p.price)} <small>${esc(p.per)}</small></div><p class="fine" style="margin:0 0 8px">${esc(p.note)}</p>
+  <ul class="perks">${PERKS.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  <button class="btn ${p.best ? 'btn-main' : 'btn-blue'} js-pay" type="button">Choisir ${esc(p.name)}</button>
+</article>`).join('');
 function openPay() {
-  const pro = VR.proStatus(), eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
-  const perks = ['Tous les commerces sans site de ta ville', 'Toutes les villes de 10 pays', 'Maquettes illimitées pour 19 métiers', 'Scripts, devis et suivi des prospects', 'Export CSV complet'];
+  const pro = VR.proStatus(), eur = planEur, perks = PERKS;
   $('#payLead').textContent = pro
     ? `Ta formule ${(VR.PLANS.find(p => p.id === pro.plan) || {}).name || ''} est active jusqu’au ${new Date(pro.until).toLocaleDateString('fr-FR')}.`
     : `Le plan gratuit te montre ${VR.FREE_LIMIT} commerces par ville. Une formule débloque tous les autres, partout. Chaque formule donne accès à tout : seule la durée change.`;
