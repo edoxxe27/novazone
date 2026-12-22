@@ -1672,8 +1672,18 @@ function renderPanel() {
         <label class="field">Maintenance (€ / mois)<input id="dMaint" type="number" min="0" step="1" value="${esc(saved.maint != null ? saved.maint : 20)}"></label>
       </div>
       <label class="field">Ton nom (émetteur)<input id="dName" maxlength="80" value="${esc(saved.name || '')}" placeholder="Prénom Nom"></label>
-      <label class="field">Ton adresse / e-mail<small>Facultatif, affiché sous ton nom</small><input id="dContact" maxlength="140" value="${esc(saved.contact || '')}"></label>
+      <label class="field">Ton e-mail / téléphone<small>Facultatif, affiché sous ton nom</small><input id="dContact" maxlength="140" value="${esc(saved.contact || '')}"></label>
+      <label class="field">Ton adresse<small>Facultatif</small><input id="dAddr" maxlength="140" autocomplete="street-address" value="${esc(saved.addr || '')}"></label>
+      <label class="field">Ton SIRET<small>Facultatif : laissé vide, une ligne à remplir à la main apparaît</small><input id="dSiret" maxlength="20" inputmode="numeric" value="${esc(saved.siret || '')}"></label>
+      <label class="field">Ton statut<small>En micro-entreprise : « TVA non applicable, art. 293 B du CGI » sur le devis</small><select id="dStatus">
+        <option value="micro">Micro-entrepreneur / EI, sans TVA</option>
+        <option value="tva"${saved.status === 'tva' ? ' selected' : ''}>Société ou TVA applicable</option></select></label>
+      <div class="row">
+        <label class="field" id="dVatF"${saved.status === 'tva' ? '' : ' hidden'}>Taux de TVA (%)<input id="dVat" type="number" min="0" max="100" step="0.1" value="${esc(saved.vat != null ? saved.vat : 20)}"></label>
+        <label class="field">Acompte à la signature (%)<input id="dDep" type="number" min="0" max="100" step="5" value="${esc(saved.dep != null ? saved.dep : 50)}"></label>
+      </div>
       <button class="btn btn-main" id="dGo" type="button" style="width:100%">🧾 Ouvrir le devis imprimable</button>`;
+    $('#dStatus').addEventListener('change', e => { $('#dVatF').hidden = e.target.value !== 'tva'; });
     $('#dGo').addEventListener('click', openDevis);
     return;
   }
@@ -1710,10 +1720,20 @@ function renderPanel() {
 function openDevis() {
   const price = Math.max(0, +$('#dPrice').value || 0), maint = Math.max(0, +$('#dMaint').value || 0);
   const name = $('#dName').value.trim(), contact = $('#dContact').value.trim();
-  LS.set('vr_devis_cfg', { price, maint, name, contact });
+  const addr = $('#dAddr').value.trim(), siret = $('#dSiret').value.trim(), tva = $('#dStatus').value === 'tva';
+  const pct = (v, d) => { v = parseFloat(v); return isFinite(v) ? Math.min(100, Math.max(0, v)) : d; };
+  const vat = pct($('#dVat').value, 20), dep = pct($('#dDep').value, 50);
+  LS.set('vr_devis_cfg', Object.assign(LS.get('vr_devis_cfg', {}), { price, maint, name, contact, addr, siret, status: tva ? 'tva' : 'micro', vat, dep }));
   const num = (LS.get('vr_devis_n', 0) || 0) + 1; LS.set('vr_devis_n', num);
+  // Suffixe propre à l'appareil : deux appareils ne produisent pas le même numéro de devis
+  let dev = LS.get('vr_devis_dev', '');
+  if (!dev) { dev = Array.from(crypto.getRandomValues(new Uint8Array(3)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''); LS.set('vr_devis_dev', dev); }
   const now = new Date();
-  const ref = `D-${now.getFullYear()}-${String(num).padStart(3, '0')}`;
+  const ref = `D-${now.getFullYear()}-${String(num).padStart(3, '0')}-${dev}`;
+  const money = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+  const r2 = n => Math.round(n * 100) / 100;
+  const vatAmt = tva ? r2(price * vat / 100) : 0, total = r2(price + vatAmt), deposit = r2(total * dep / 100);
+  const ht = tva ? ' HT' : '';
   const valid = new Date(now.getTime() + 30 * 864e5);
   const fd = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const it = fItem, t = TR[it.trade];
@@ -1743,19 +1763,21 @@ small{font-size:12px}
 <div class="page">
   <div class="top">
     <div><h1>Devis</h1><div class="muted">N° ${esc(ref)}<br>Date : ${esc(fd(now))}<br>Valable jusqu'au ${esc(fd(valid))}</div></div>
-    <div class="box"><b>Émetteur</b><br>${name ? esc(name) : '<span class="blank">&nbsp;</span>'}<br>${contact ? esc(contact) + '<br>' : ''}SIRET : <span class="blank">&nbsp;</span><br><small>Entrepreneur individuel (EI)</small></div>
+    <div class="box"><b>Émetteur</b><br>${name ? esc(name) : '<span class="blank">&nbsp;</span>'}<br>${addr ? esc(addr) + '<br>' : ''}${contact ? esc(contact) + '<br>' : ''}SIRET : ${siret ? esc(siret) : '<span class="blank">&nbsp;</span>'}${tva ? '' : '<br><small>Entrepreneur individuel (EI)</small>'}</div>
   </div>
   <div class="box" style="margin-bottom:8px"><b>Client</b><br>${esc(it.name)}<br>${esc([it.addr, it.postcode, it.city].filter(Boolean).join(', '))}${it.phone ? '<br>Tél. : ' + esc(it.phone) : ''}</div>
   <table>
     <thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">Prix</th></tr></thead>
     <tbody>
-      <tr><td><b>Création d'un site vitrine</b><br><small class="muted">Site une page adapté au mobile pour ${esc(t.label.toLowerCase())} : présentation, prestations, horaires, plan d'accès, bouton d'appel. Intégration des textes et photos fournis, mise en ligne.<br>Maquette : <a href="${esc(link)}">voir la maquette en ligne</a></small></td><td class="n">1</td><td class="n">${esc(fmtEur(price))}</td></tr>
-      ${maint ? `<tr><td><b>Maintenance et hébergement</b><br><small class="muted">Hébergement, mises à jour des horaires et petites modifications. Sans engagement, résiliable chaque mois.</small></td><td class="n">mensuel</td><td class="n">${esc(fmtEur(maint))} / mois</td></tr>` : ''}
-      <tr class="tot"><td>Total création</td><td></td><td class="n">${esc(fmtEur(price))}</td></tr>
+      <tr><td><b>Création d'un site vitrine</b><br><small class="muted">Site une page adapté au mobile pour ${esc(t.label.toLowerCase())} : présentation, prestations, horaires, plan d'accès, bouton d'appel. Intégration des textes et photos fournis, mise en ligne.<br>Maquette : <a href="${esc(link)}">voir la maquette en ligne</a></small></td><td class="n">1</td><td class="n">${esc(money(price) + ht)}</td></tr>
+      ${maint ? `<tr><td><b>Maintenance et hébergement</b><br><small class="muted">Hébergement, mises à jour des horaires et petites modifications. Sans engagement, résiliable chaque mois.</small></td><td class="n">mensuel</td><td class="n">${esc(money(maint) + ht)} / mois</td></tr>` : ''}
+      ${tva ? `<tr><td>Total création HT</td><td></td><td class="n">${esc(money(price))}</td></tr>
+      <tr><td>TVA (${esc(vat.toLocaleString('fr-FR'))} %)</td><td></td><td class="n">${esc(money(vatAmt))}</td></tr>
+      <tr class="tot"><td>Total création TTC</td><td></td><td class="n">${esc(money(total))}</td></tr>` : `<tr class="tot"><td>Total création</td><td></td><td class="n">${esc(money(price))}</td></tr>`}
     </tbody>
   </table>
-  <p><b>TVA non applicable, art. 293 B du CGI.</b></p>
-  <p><b>Conditions de paiement :</b> 50 % d'acompte à la signature du devis (${esc(fmtEur(price / 2))}), 50 % à la livraison du site (${esc(fmtEur(price - price / 2))}).${maint ? ' La maintenance est facturée mensuellement à partir de la mise en ligne.' : ''}</p>
+  ${tva ? (maint ? `<p class="muted"><small>La maintenance est soumise à la TVA au même taux (${esc(money(r2(maint * (1 + vat / 100))))} TTC / mois).</small></p>` : '') : '<p><b>TVA non applicable, art. 293 B du CGI.</b></p>'}
+  <p><b>Conditions de paiement :</b> ${dep >= 100 ? `paiement intégral à la signature du devis (${esc(money(total))})` : dep <= 0 ? `paiement intégral à la livraison du site (${esc(money(total))})` : `${esc(dep.toLocaleString('fr-FR'))} % d'acompte à la signature du devis (${esc(money(deposit))}), ${esc(r2(100 - dep).toLocaleString('fr-FR'))} % à la livraison du site (${esc(money(r2(total - deposit)))})`}.${maint ? ' La maintenance est facturée mensuellement à partir de la mise en ligne.' : ''}</p>
   <p class="muted"><small>Délai de réalisation indicatif : 7 à 15 jours après réception de l'acompte et des contenus. En cas de retard de paiement, des pénalités au taux légal et une indemnité forfaitaire pour frais de recouvrement de 40 € sont applicables (clients professionnels).</small></p>
   <div class="sign"><div>Date et signature de l'émetteur</div><div>Bon pour accord<br><small class="muted">Date, signature et cachet du client, précédés de la mention « Bon pour accord »</small></div></div>
 </div></body></html>`;
