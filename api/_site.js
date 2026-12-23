@@ -3,24 +3,53 @@
 // et ne compte un site que si la page parle de CE commerce (nom + ville/code postal, ou téléphone).
 // POST /api/sitecheck {name, city, postcode, phone, domains: ["nom.fr", …]} → {hit, live}
 
+import dns from 'node:dns/promises';
+import { BlockList } from 'node:net';
+
 const ORIGINS = ['https://edoxxe27.github.io', 'https://novazone-pi.vercel.app'];
-const DOMAIN = /^(?=.{4,80}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(fr|com|be|ch|lu|ca|ma|tn|re|net|eu)$/;
+const DOMAIN = /^(?=.{4,80}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(fr|com|be|ch|lu|ca|ma|tn|dz|sn|cm|re|net|eu)$/;
 const MAX_DOMAINS = 40, TIMEOUT = 6000, MAX_BYTES = 300000;
 // Pages de domaines à vendre / parqués / vides
 const PARKED = /(domain|domaine)[^<]{0,40}(for sale|à vendre|a vendre|est disponible|is available)|buy this domain|sedoparking|parkingcrew|bodis\.com|dan\.com|afternic|hugedomains|this domain (is|has been) (registered|parked)|ce nom de domaine (a été|est) (réservé|enregistré)|site en construction|under construction|coming soon|default web page|welcome to nginx|it works!|index of \//i;
 const STOP = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'en', 'sarl', 'sas', 'sasu', 'eurl', 'sa', 'snc', 'ets', 'the', 'and', 'o', 's',
   'boulangerie', 'patisserie', 'restaurant', 'cafe', 'bar', 'brasserie', 'pizzeria', 'coiffure', 'salon', 'institut', 'garage', 'boutique', 'maison', 'atelier', 'studio', 'cave', 'fleurs', 'immobilier', 'hotel']);
 
-const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&[a-z#0-9]+;/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+// Adresses internes : jamais ouvertes, même si un domaine public ou une redirection y mène
+const PRIVATE = new BlockList();
+for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]]) PRIVATE.addSubnet(a, n, 'ipv4');
+// shortcut: le nom est résolu une 2e fois par fetch (DNS rebinding possible), à revoir si cette fonction accède un jour à un réseau privé
+async function isPublic(url) {
+  const u = new URL(url);
+  if (!/^https?:$/.test(u.protocol) || u.port || !/\.[a-z][a-z0-9-]*$/i.test(u.hostname)) return false; // ni port, ni IP, ni nom interne
+  const ips = await dns.lookup(u.hostname, { all: true });
+  // IPv6 : seule la plage publique 2000::/3 est acceptée
+  return ips.length > 0 && ips.every(i => i.family === 6 ? /^[23]/.test(i.address) && i.address.indexOf(':') === 4 : !PRIVATE.check(i.address));
+}
+// Beaucoup de vieux sites sont en ISO-8859-1 : lus en UTF-8, leurs accents disparaissent et le nom ne correspond plus
+function decode(buf, type) {
+  const cs = (/charset=["']?([\w-]+)/i.exec(type) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.toString('latin1', 0, 4096)) || [])[1];
+  try { return new TextDecoder(cs || 'utf-8').decode(buf); } catch (e) { return new TextDecoder().decode(buf); }
+}
+
+const norm = s => String(s || '').replace(/&([a-z])(?:acute|grave|circ|uml|cedil|tilde);/gi, '$1').replace(/&#(\d{1,5});/g, (m, n) => String.fromCharCode(n)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&[a-z#0-9]+;/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 
 async function grab(url) {
   try {
-    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT), headers: { 'user-agent': 'Mozilla/5.0 (compatible; NovazoneSiteCheck/1.0)', accept: 'text/html' } });
+    const signal = AbortSignal.timeout(TIMEOUT), late = new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason)));
+    late.catch(() => {});
+    let r;
+    for (let hop = 0; ; hop++) { // redirections suivées à la main pour contrôler chaque adresse
+      if (hop > 5 || !(await Promise.race([isPublic(url), late]))) return null;
+      r = await fetch(url, { redirect: 'manual', signal, headers: { 'user-agent': 'Mozilla/5.0 (compatible; NovazoneSiteCheck/1.0)', accept: 'text/html' } });
+      const to = r.status >= 300 && r.status < 400 && r.headers.get('location');
+      if (!to) break;
+      url = new URL(to, url).href;
+    }
     if (!r.ok || !/html/i.test(r.headers.get('content-type') || '')) return null;
     const reader = r.body.getReader(); let got = 0; const parts = [];
     while (got < MAX_BYTES) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; }
     reader.cancel().catch(() => {});
-    return { html: new TextDecoder().decode(Buffer.concat(parts.map(p => Buffer.from(p)))), url: r.url || url };
+    return { html: decode(Buffer.concat(parts), r.headers.get('content-type')), url };
   } catch (e) { return null; }
 }
 
