@@ -520,6 +520,16 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <p class="kick">Tarifs</p>
         <p class="lead" id="homePlansLead"></p>
         <div class="plans" id="homePlans"></div>
+        <div class="faq" aria-label="Questions sur l’abonnement">
+          <details><summary>Qu’est-ce que chaque formule comprend ?</summary><div class="a">
+            <p>Exactement la même chose : tous les commerces repérés dans toutes les villes, et toutes les fonctions. Seule la durée change, et donc le prix par mois. Sans formule, le plan gratuit te montre <span class="js-free"></span> commerces par ville.</p></div></details>
+          <details><summary>Comment je paie ?</summary><div class="a">
+            <p>Par carte bancaire (ou un autre moyen proposé), sur la page sécurisée de Stripe. On n’a jamais accès à tes données bancaires.</p></div></details>
+          <details><summary>Je peux résilier quand je veux ?</summary><div class="a">
+            <p>Oui, à tout moment, sans frais et sans justification, avec le bouton « Gérer ou résilier mon abonnement » dans <a href="plan.html">Mon plan</a>. La résiliation prend effet à la fin de la période déjà payée, et plus rien n’est prélevé ensuite.</p></div></details>
+          <details><summary>Est-ce que je m’engage ?</summary><div class="a">
+            <p>Non, aucun engagement au-delà de la période que tu choisis. L’abonnement se renouvelle automatiquement pour la même durée et au même prix, jusqu’à ce que tu le résilies. Détails dans les <a href="legal.html#cgv">CGV</a>.</p></div></details>
+        </div>
       </div>
     </section>
 
@@ -1954,6 +1964,7 @@ const payDlg = $('#payDlg');
 const PERKS = ['Tous les commerces sans site de ta ville', 'Toutes les villes de 10 pays', 'Maquettes illimitées pour 19 métiers', 'Scripts, devis et suivi des prospects', 'Export CSV complet'];
 const planEur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
 // Section Tarifs de l'accueil : chaque bouton ouvre le dialogue (case des conditions obligatoire), jamais Stripe directement
+$$('.js-free').forEach(x => { x.textContent = VR.FREE_LIMIT; });
 $('#homePlansLead').textContent = `Gratuit pour ${VR.FREE_LIMIT} commerces par ville. Chaque formule débloque tout, partout : seule la durée change.`;
 $('#homePlans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Le plus choisi</span>' : ''}
   <h3>${esc(p.name)}</h3><div class="price">${planEur(p.price)} <small>${esc(p.per)}</small></div><p class="fine" style="margin:0 0 8px">${esc(p.note)}</p>
