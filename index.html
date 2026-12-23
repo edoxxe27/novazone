@@ -1925,6 +1925,8 @@ small{font-size:12px}
   const w = window.open('', '_blank');
   if (!w) { toast('Autorise les fenêtres pop-up pour ouvrir ' + { devis: 'le devis', facture: 'la facture', acompte: 'la facture d’acompte' }[kind]); return; }
   LS.set(nKey, num);
+  const docs = LS.get('vr_docs', []), dIso = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  LS.set('vr_docs', (Array.isArray(docs) ? docs : []).concat({ type: kind, number: ref, date: dIso, client: it.name, id: it.id, total: acpt ? deposit : total }).slice(-500));
   w.document.open(); w.document.write(html); w.document.close();
 }
 

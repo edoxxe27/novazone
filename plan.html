@@ -123,6 +123,21 @@ function dueCard() {
     <p class="fine" style="margin:10px 0 0">Touche un commerce pour ouvrir sa fiche et changer la date ou le statut.</p>
   </section>`;
 }
+// Derniers devis et factures émis (vr_docs, rempli à l'ouverture du document dans la fiche)
+function docsCard() {
+  const docs = LS.get('vr_docs', []);
+  if (!Array.isArray(docs) || !docs.length) return '';
+  const T = { devis: 'Devis', facture: 'Facture', acompte: 'Facture d’acompte' };
+  const money = n => typeof n === 'number' && isFinite(n) ? n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }) : '';
+  const fd = s => { const d = new Date(String(s) + 'T12:00'); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const row = d => `<b>${esc(T[d.type] || 'Document')} ${esc(d.number || '')}</b> <small>· ${esc(fd(d.date))}</small><p class="muted">${esc(d.client || 'Client')}${money(d.total) ? ' · ' + esc(money(d.total)) : ''}</p>`;
+  return `<section class="card"><p class="kick">📄 Mes devis et factures · ${docs.length}</p>
+    <ul class="log">${docs.slice(-20).reverse().map(d => d && typeof d === 'object' ? (typeof d.id === 'string' && d.id
+      ? `<li><a class="due-a" href="index.html#p=${esc(encodeURIComponent(d.id))}">${row(d)}</a><span aria-hidden="true">›</span></li>`
+      : `<li><div>${row(d)}</div></li>`) : '').join('')}</ul>
+    ${docs.length > 20 ? '<p class="fine" style="margin:10px 0 0">Les 20 derniers. La sauvegarde contient tout l’historique.</p>' : ''}
+  </section>`;
+}
 // Sauvegarde : toutes les clés vr_ sauf l'abonnement (vr_key/vr_pro, vérifiés par appareil),
 // la liste gratuite par ville (sinon on pourrait choisir ses commerces gratuits) et le suffixe d'appareil des devis.
 const NO_BACKUP = /^vr_(key|pro|free_.*|devis_dev)$/;
@@ -130,7 +145,7 @@ const BK_OK = k => /^vr_[a-z0-9_]+$/.test(k) && !NO_BACKUP.test(k);
 function backupRow() {
   return `<div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" id="bkSave">💾 Sauvegarder mes données</button>
     <button class="btn btn-ghost btn-sm" type="button" id="bkOpen">📂 Restaurer une sauvegarde</button><input type="file" id="bkFile" accept="application/json,.json" hidden aria-label="Fichier de sauvegarde"></div>
-    <p class="fine" style="margin:8px 0 0">Plan, journal, scans, statuts, notes et devis. L’abonnement n’est pas dans la sauvegarde : sur un autre appareil, réactive-le avec ta clé d’accès.</p>
+    <p class="fine" style="margin:8px 0 0">Plan, journal, scans, statuts, notes, devis et factures. L’abonnement n’est pas dans la sauvegarde : sur un autre appareil, réactive-le avec ta clé d’accès.</p>
     <p class="fine" id="bkMsg" role="status" style="margin:4px 0 0"></p>`;
 }
 function bkSay(t) { const m = document.getElementById('bkMsg'); if (m) m.textContent = t; }
@@ -159,7 +174,7 @@ function backupParse(text) {
 function render() {
   const plan = LS.get('vr_plan', null), main = $('#main');
   if (!plan || !plan.prenom) {
-    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>${dueCard()}${subCard()}<section class="card"><p class="kick">Mes données</p>${backupRow()}</section>`;
+    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>${dueCard()}${docsCard()}${subCard()}<section class="card"><p class="kick">Mes données</p>${backupRow()}</section>`;
     return;
   }
   const P = VR.planCalc(plan), status = LS.get('vr_status', {}), vals = Object.values(status);
@@ -177,6 +192,7 @@ function render() {
     <div class="kpis"><div><b>${eur(P.price)}</b>prix conseillé</div><div><b>${P.perWeek}</b>contacts / semaine</div><div><b>~${P.weeks} sem.</b>avant le 1er client</div><div><b>${esc(plan.city || '—')}</b>ta ville</div></div>
   </section>
   ${dueCard()}
+  ${docsCard()}
   <section class="card"><p class="kick">Aujourd’hui</p>
     <div class="today"><div><b>${today}</b> <span class="muted">/ ${perDay} commerces contactés</span></div>
       <div class="row"><button class="btn btn-ghost btn-sm" type="button" data-d="-1" aria-label="Retirer un contact">−1</button><button class="btn btn-main btn-sm" type="button" data-d="1">+1 contacté</button></div></div>
