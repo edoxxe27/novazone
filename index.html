@@ -1807,7 +1807,7 @@ function openDevis() {
   const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T12:00') : null;
   const invDate = day($('#dDate').value) || new Date(), invDue = day($('#dDue').value) || new Date(+invDate + 30 * 864e5);
   if (inv && invDue < invDate) { toast('L’échéance doit être après la date de la facture'); return; }
-  const num = (LS.get(nKey, 0) || 0) + 1; LS.set(nKey, num);
+  const num = (LS.get(nKey, 0) || 0) + 1; // enregistré seulement si le document s'ouvre : pas de trou dans la numérotation
   // Suffixe propre à l'appareil : deux appareils ne produisent pas le même numéro de devis
   let dev = LS.get('vr_devis_dev', '');
   if (!dev) { dev = Array.from(crypto.getRandomValues(new Uint8Array(3)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''); LS.set('vr_devis_dev', dev); }
@@ -1869,6 +1869,7 @@ small{font-size:12px}
 </div></body></html>`}`;
   const w = window.open('', '_blank');
   if (!w) { toast('Autorise les fenêtres pop-up pour ouvrir ' + (inv ? 'la facture' : 'le devis')); return; }
+  LS.set(nKey, num);
   w.document.open(); w.document.write(html); w.document.close();
 }
 
