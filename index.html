@@ -1895,7 +1895,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .bar{max-width:800px;margin:16px auto 0;display:flex;gap:10px;justify-content:flex-end;padding:0 12px}
 .bar button{min-height:44px;padding:0 20px;border-radius:99px;border:0;background:#111;color:#fff;font-weight:600;cursor:pointer;font-size:15px}
 small{font-size:12px}
-@media print{body{background:#fff}.page{box-shadow:none;margin:0;padding:24px}.bar{display:none}}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff}.page{box-shadow:none;margin:0;padding:0;max-width:none}.bar{display:none}tr,.box,.sign{break-inside:avoid}}
 @media (max-width:600px){.page{padding:22px;margin:12px}.sign{grid-template-columns:1fr}th,td{padding:10px 6px}}
 </style></head><body>
 <div class="bar"><button onclick="window.print()">🖨️ Imprimer / PDF</button></div>
@@ -1922,7 +1923,7 @@ small{font-size:12px}
     </tbody>
   </table>
   ${tva ? (maint && !inv ? `<p class="muted"><small>La maintenance est soumise à la TVA au même taux (${esc(money(r2(maint * (1 + vat / 100))))} TTC / mois).</small></p>` : '') : '<p><b>TVA non applicable, art. 293 B du CGI.</b></p>'}
-  ${inv ? `<p><b>Montant à régler :</b> ${esc(money(amountDue))}${tva ? ' TTC' : ''}, au plus tard le ${esc(fd(invDue))}.</p>
+  ${inv ? `<p>${amountDue ? `<b>Montant à régler :</b> ${esc(money(amountDue))}${tva ? ' TTC' : ''}, au plus tard le ${esc(fd(invDue))}.` : '<b>Facture acquittée :</b> aucun montant restant dû.'}</p>
   <p class="muted"><small>Escompte pour paiement anticipé : néant. En cas de retard de paiement, des pénalités de retard sont exigibles au taux d'intérêt de la Banque centrale européenne majoré de 10 points, ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 € (clients professionnels, art. L441-10 et D441-5 du Code de commerce).</small></p>
 </div></body></html>` : `
   <p><b>Conditions de paiement :</b> ${dep >= 100 ? `paiement intégral à la signature du devis (${esc(money(total))})` : dep <= 0 ? `paiement intégral à la livraison du site (${esc(money(total))})` : `${esc(dep.toLocaleString('fr-FR'))} % d'acompte à la signature du devis (${esc(money(deposit))}), ${esc(r2(100 - dep).toLocaleString('fr-FR'))} % à la livraison du site (${esc(money(r2(total - deposit)))})`}.${maint ? ' La maintenance est facturée mensuellement à partir de la mise en ligne.' : ''}</p>
