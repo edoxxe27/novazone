@@ -1379,6 +1379,22 @@ function renderList(fit) {
 }
 
 function findItem(id) { return allItems().find(i => i.id === id); }
+// Lien « index.html#p=<id> » (depuis « À relancer » dans Mon plan) : retrouve la ville en cache et ouvre la fiche.
+async function openDeep(id) {
+  const last = LS.get('vr_last', null), m = LS.get('vr_manual', []).find(x => x.id === id);
+  const has = cid => { const c = LS.get('vr_scan3_' + cid, null); return c && Array.isArray(c.items) && c.items.some(i => i.id === id) ? c : null; };
+  let city = null;
+  if (last && (has(last.id) || (m && m.scan === last.id))) city = last;
+  else for (let i = 0; i < localStorage.length && !city; i++) {
+    const k = localStorage.key(i); if (!k || !k.startsWith('vr_scan3_')) continue;
+    const c = has(k.slice(9)), it = c && c.items.find(x => x.id === id);
+    if (it) city = { id: k.slice(9), name: it.city || 'Ta ville', cc: '', bbox: null, detail: '' };
+  }
+  if (!id || !city) { toast('Ce commerce n’est plus dans tes scans : relance le scan de sa ville.'); return; }
+  await startScan(city);
+  const it = current && current.city.id === city.id && findItem(id);
+  if (it) openFiche(it); else if (current) toast('Ce commerce n’est plus dans le scan de cette ville.');
+}
 $('#plist').addEventListener('click', e => {
   const b = e.target.closest('.open'); if (!b) return;
   const it = findItem(b.closest('.pitem').dataset.id); if (it) openFiche(it);
@@ -1975,6 +1991,10 @@ $('#payOk').addEventListener('change', () => { $('.consent').classList.remove('n
   if (h === '#tarifs' || h === '#plan') {
     history.replaceState(null, '', location.pathname + location.search); // pas de réouverture au retour arrière
     h === '#tarifs' ? openPay() : openQuiz();
+  } else if (h.startsWith('#p=')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    let id = ''; try { id = decodeURIComponent(h.slice(3)); } catch (e) {}
+    openDeep(id);
   }
 })();
 

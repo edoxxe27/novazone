@@ -51,6 +51,7 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
 .log small{color:var(--muted)}
 .x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .row{display:flex;gap:10px;flex-wrap:wrap}
+.due-a{display:block;flex:1;min-height:44px;min-width:0;color:var(--ink);text-decoration:none}.due-a:hover b{text-decoration:underline}
 .empty{text-align:center;padding:70px 0}
 .empty h1{font-size:clamp(2rem,7vw,3.2rem)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -114,12 +115,12 @@ function subCard() {
 // Commerces dont la date de relance (choisie dans la fiche) est arrivée
 function dueCard() {
   const d = new Date(), today = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  const due = Object.values(LS.get('vr_notes', {})).filter(n => n && typeof n.due === 'string' && n.due <= today).sort((a, b) => a.due < b.due ? -1 : 1);
+  const due = Object.entries(LS.get('vr_notes', {})).map(([id, n]) => Object.assign({}, n, { id })).filter(n => typeof n.due === 'string' && n.due <= today).sort((a, b) => a.due < b.due ? -1 : 1);
   if (!due.length) return '';
   const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   return `<section class="card"><p class="kick">🔔 À relancer · ${due.length}</p>
-    <ul class="log">${due.map(n => `<li><div><b>${esc(n.name || 'Commerce')}</b> <small>· prévu le ${esc(fd(n.due))}</small>${n.note ? `<p class="muted">${esc(n.note)}</p>` : ''}</div></li>`).join('')}</ul>
-    <p class="fine" style="margin:10px 0 0">Ouvre le commerce sur <a href="index.html">la carte</a> pour changer la date ou le statut.</p>
+    <ul class="log">${due.map(n => `<li><a class="due-a" href="index.html#p=${esc(encodeURIComponent(n.id))}"><b>${esc(n.name || 'Commerce')}</b> <small>· prévu le ${esc(fd(n.due))}</small>${n.note ? `<p class="muted">${esc(n.note)}</p>` : ''}</a><span aria-hidden="true">›</span></li>`).join('')}</ul>
+    <p class="fine" style="margin:10px 0 0">Touche un commerce pour ouvrir sa fiche et changer la date ou le statut.</p>
   </section>`;
 }
 function render() {
