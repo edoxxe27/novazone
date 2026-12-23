@@ -1226,6 +1226,9 @@ async function startScan(city) {
   let items;
   if (cached && Date.now() - cached.ts < CACHE_MS && Array.isArray(cached.items)) {
     items = cached.items;
+    // Cadre de la ville gardé avec le scan (lien #p= vers une ancienne ville) ; complété pour les caches plus anciens
+    if (!city.bbox && cached.city && cached.city.bbox) city = Object.assign({}, cached.city, city, { bbox: cached.city.bbox, cc: city.cc || cached.city.cc || '' });
+    else if (city.bbox && !cached.city) LS.set(key, Object.assign(cached, { city: { id: city.id, name: city.name, cc: city.cc || '', bbox: city.bbox, detail: city.detail || '' } }));
     setStatus(`Résultat en cache (scanné ${new Date(cached.ts).toLocaleDateString('fr-FR')}).`);
   } else {
     setStatus(`Analyse des commerces de ${city.name}… (jusqu’à 1 minute pour une grande ville)`, true);
@@ -1234,7 +1237,7 @@ async function startScan(city) {
       const seen = new Set();
       items = j.elements.map(el => toItem(el, city.name)).filter(it => it && !seen.has(it.id) && seen.add(it.id));
       items.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-      if (!LS.set(key, { ts: Date.now(), items })) console.warn('Cache plein : résultat non sauvegardé');
+      if (!LS.set(key, { ts: Date.now(), items, city: { id: city.id, name: city.name, cc: city.cc || '', bbox: city.bbox || null, detail: city.detail || '' } })) console.warn('Cache plein : résultat non sauvegardé');
     } catch (e) {
       console.error(e);
       setStatus('Les serveurs OpenStreetMap ne répondent pas pour le moment. Réessaie dans quelques minutes.', false, true);
@@ -1289,7 +1292,10 @@ function drawMarkers(list, fit) {
     const bb = current.city.bbox;
     if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(.05), { maxZoom: 16 });
     else if (bb) map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]]);
-    else map.setView([46.6, 2.4], 5);
+    else {
+      const all = allItems().filter(i => i.lat != null && i.lon != null).map(i => [i.lat, i.lon]); // anciens caches sans cadre
+      if (all.length) map.fitBounds(L.latLngBounds(all).pad(.05), { maxZoom: 16 }); else map.setView([46.6, 2.4], 5);
+    }
   }
 }
 
@@ -1414,10 +1420,11 @@ async function openDeep(id) {
   const has = cid => { const c = LS.get('vr_scan3_' + cid, null); return c && Array.isArray(c.items) && c.items.some(i => i.id === id) ? c : null; };
   let city = null;
   if (last && (has(last.id) || (m && m.scan === last.id))) city = last;
-  else for (let i = 0; i < localStorage.length && !city; i++) {
+  else if (m && m.scan != null) { const c = LS.get('vr_scan3_' + m.scan, null); if (c) city = c.city || { id: m.scan, name: m.city || 'Ta ville', cc: '', bbox: null, detail: '' }; }
+  if (!city) for (let i = 0; i < localStorage.length && !city; i++) {
     const k = localStorage.key(i); if (!k || !k.startsWith('vr_scan3_')) continue;
     const c = has(k.slice(9)), it = c && c.items.find(x => x.id === id);
-    if (it) city = { id: k.slice(9), name: it.city || 'Ta ville', cc: '', bbox: null, detail: '' };
+    if (it) city = c.city || { id: k.slice(9), name: it.city || 'Ta ville', cc: '', bbox: null, detail: '' };
   }
   if (!id || !city) { toast('Ce commerce n’est plus dans tes scans : relance le scan de sa ville.'); return; }
   await startScan(city);

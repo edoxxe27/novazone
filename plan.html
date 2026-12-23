@@ -170,7 +170,7 @@ const SHAPES = {
   vr_last: v => isObj(v) && isId(v.id) && isStr(v.name), vr_manual: arrOf(isItem),
   vr_devis_n: v => Number.isInteger(v) && v >= 0, vr_facture_n: v => Number.isInteger(v) && v >= 0, vr_stop: v => typeof v === 'boolean'
 };
-const shapeOf = k => SHAPES[k] || (k.startsWith('vr_scan3_') ? v => isObj(v) && isNum(v.ts) && arrOf(isItem)(v.items) : k.startsWith('vr_x_') ? isObj : () => true);
+const shapeOf = k => SHAPES[k] || (k.startsWith('vr_scan3_') ? v => isObj(v) && isNum(v.ts) && arrOf(isItem)(v.items) && (v.city == null || (isObj(v.city) && isId(v.city.id) && (v.city.bbox == null || (arrOf(isNum)(v.city.bbox) && v.city.bbox.length === 4)))) : k.startsWith('vr_x_') ? isObj : () => true);
 // Retourne { date, data, skipped } avec uniquement les clés acceptées, ou un message d'erreur.
 function backupParse(text) {
   let j; try { j = JSON.parse(text); } catch (e) { return 'Ce fichier n’est pas une sauvegarde valide.'; }
