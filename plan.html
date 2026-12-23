@@ -123,10 +123,43 @@ function dueCard() {
     <p class="fine" style="margin:10px 0 0">Touche un commerce pour ouvrir sa fiche et changer la date ou le statut.</p>
   </section>`;
 }
+// Sauvegarde : toutes les clés vr_ sauf l'abonnement (vr_key/vr_pro, vérifiés par appareil),
+// la liste gratuite par ville (sinon on pourrait choisir ses commerces gratuits) et le suffixe d'appareil des devis.
+const NO_BACKUP = /^vr_(key|pro|free_.*|devis_dev)$/;
+const BK_OK = k => /^vr_[a-z0-9_]+$/.test(k) && !NO_BACKUP.test(k);
+function backupRow() {
+  return `<div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" id="bkSave">💾 Sauvegarder mes données</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="bkOpen">📂 Restaurer une sauvegarde</button><input type="file" id="bkFile" accept="application/json,.json" hidden aria-label="Fichier de sauvegarde"></div>
+    <p class="fine" style="margin:8px 0 0">Plan, journal, scans, statuts, notes et devis. L’abonnement n’est pas dans la sauvegarde : sur un autre appareil, réactive-le avec ta clé d’accès.</p>
+    <p class="fine" id="bkMsg" role="status" style="margin:4px 0 0"></p>`;
+}
+function bkSay(t) { const m = document.getElementById('bkMsg'); if (m) m.textContent = t; }
+function backupSave() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_OK(k)) data[k] = localStorage.getItem(k); }
+  const blob = new Blob([JSON.stringify({ app: 'novazone', version: 1, date: new Date().toISOString(), data })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'novazone-sauvegarde-' + day() + '.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  bkSay(`Sauvegarde téléchargée (${Object.keys(data).length} éléments).`);
+}
+// Retourne { date, data } avec uniquement les clés acceptées, ou un message d'erreur.
+function backupParse(text) {
+  let j; try { j = JSON.parse(text); } catch (e) { return 'Ce fichier n’est pas une sauvegarde valide.'; }
+  if (!j || typeof j !== 'object' || !j.data || typeof j.data !== 'object' || Array.isArray(j.data)) return 'Ce fichier n’est pas une sauvegarde Novazone.';
+  const data = {}; let size = 0;
+  for (const [k, v] of Object.entries(j.data)) {
+    if (!BK_OK(k) || typeof v !== 'string') continue;
+    size += k.length + v.length; data[k] = v;
+  }
+  if (size > 5e6) return 'Sauvegarde trop lourde (plus de 5 Mo).';
+  if (!Object.keys(data).length) return 'Cette sauvegarde ne contient aucune donnée à restaurer.';
+  const d = new Date(j.date);
+  return { date: isNaN(d) ? '' : d.toLocaleDateString('fr-FR'), data };
+}
 function render() {
   const plan = LS.get('vr_plan', null), main = $('#main');
   if (!plan || !plan.prenom) {
-    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>${dueCard()}${subCard()}`;
+    main.innerHTML = `<section class="empty"><p class="kick">Mon plan</p><h1>Tu n’as pas encore de plan.</h1><p class="muted">Réponds à 7 questions : on calcule ton objectif et le rythme pour y arriver.</p><a class="btn btn-main" href="index.html#plan">Faire mon plan · 1 minute</a></section>${dueCard()}${subCard()}<section class="card"><p class="kick">Mes données</p>${backupRow()}</section>`;
     return;
   }
   const P = VR.planCalc(plan), status = LS.get('vr_status', {}), vals = Object.values(status);
@@ -161,6 +194,7 @@ function render() {
   ${subCard()}
   <section class="card"><p class="kick">Mes réglages</p>
     <div class="row"><a class="btn btn-ghost btn-sm" href="index.html#plan">Refaire le questionnaire</a><button class="btn btn-ghost btn-sm" type="button" id="reset">Effacer mon plan</button></div>
+    ${backupRow()}
   </section>`;
 }
 
@@ -172,6 +206,20 @@ document.addEventListener('click', e => {
   if (e.target.closest('#reset') && confirm('Effacer ton plan, ta feuille de route et ton journal ?')) {
     ['vr_plan', 'vr_road', 'vr_journal', 'vr_daily'].forEach(k => localStorage.removeItem(k)); render();
   }
+});
+document.addEventListener('click', e => { if (e.target.closest('#bkSave')) backupSave(); else if (e.target.closest('#bkOpen')) $('#bkFile').click(); });
+document.addEventListener('change', e => {
+  if (e.target.id !== 'bkFile' || !e.target.files[0]) return;
+  const f = e.target.files[0]; e.target.value = '';
+  if (f.size > 6e6) { bkSay('Sauvegarde trop lourde (plus de 5 Mo).'); return; }
+  f.text().then(t => {
+    const r = backupParse(t);
+    if (typeof r === 'string') { bkSay(r); return; }
+    if (!confirm(`Restaurer la sauvegarde${r.date ? ' du ' + r.date : ''} ? Tes données actuelles du même type seront remplacées.`)) return;
+    try { Object.entries(r.data).forEach(([k, v]) => localStorage.setItem(k, v)); }
+    catch (err) { bkSay('Restauration incomplète : la mémoire du navigateur est pleine.'); return; }
+    render(); bkSay(`Sauvegarde restaurée ✓ (${Object.keys(r.data).length} éléments).`);
+  }, () => bkSay('Impossible de lire ce fichier.'));
 });
 document.addEventListener('change', e => {
   const r = e.target.closest('[data-r]'); if (!r) return;
