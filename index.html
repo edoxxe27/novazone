@@ -172,6 +172,8 @@ select{cursor:pointer}
 .counter .lbl{color:var(--ink);font-weight:600;margin:4px 0 10px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);cursor:pointer;min-height:44px;font-family:var(--fb)}
+.chance{display:flex;flex-wrap:wrap;gap:6px;width:100%;padding-bottom:8px;margin-bottom:2px;border-bottom:1px solid var(--line)}.chance-h{width:100%;margin:0;font:700 .72rem var(--fb);letter-spacing:.08em;text-transform:uppercase;color:#ffe28a}
+.pill-star{border-color:rgba(255,210,63,.45)}.pill-star[aria-pressed=true]{background:rgba(255,210,63,.2);border-color:#ffd23f}
 .pill-due{border-color:rgba(255,210,63,.55);color:#ffe28a}.pill-due[aria-pressed=true]{background:rgba(255,210,63,.18)}
 .pitem .due{color:#ffe28a}
 .pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -1296,14 +1298,27 @@ const filters = { cat: 'none', trade: '', status: '', q: '', due: false };
 let shown = 150;
 function manualFor(cityId) { return LS.get('vr_manual', []).filter(m => m.scan === cityId); }
 function allItems() { return current ? manualFor(current.city.id).concat(current.items) : []; }
+/* ---------- Prospects avec chance ---------- */
+// Métiers où les clients cherchent d'abord sur internet (réserver, voir les avis, les horaires)
+const NEED_W = { restaurant: 3, hotel: 3, beaute: 3, coiffeur: 3, tatoueur: 3, fitness: 3, fleuriste: 2, garage: 2, avocat: 2, comptable: 2, immobilier: 2, artisan: 2, boulangerie: 2, cafe: 2 };
+function chanceOf(it) {
+  const soc = !!(it.ig || it.fb || it.other);
+  const need = (NEED_W[it.trade] || 1) + (it.hours ? 1 : 0) + (it.feats && it.feats.length ? 1 : 0);
+  const chance = (soc ? 3 : 0) + (it.phone ? 2 : 0) + (it.email ? 1 : 0) + (it.hours ? 1 : 0) + (it.addr ? 1 : 0);
+  const open = catOf(it) !== 'probable' && !['signed', 'no'].includes(statusMap[it.id]);
+  const why = [NEED_W[it.trade] >= 3 && 'clients qui cherchent en ligne', soc && 'déjà actif sur les réseaux', it.phone && 'joignable par téléphone', it.email && 'e-mail connu', it.hours && 'horaires renseignés'].filter(Boolean);
+  return { need, chance, isNeed: open && need >= 4, isChance: open && chance >= 5, why };
+}
 function filtered() {
   const q = filters.q.trim().toLowerCase();
-  return allItems().filter(it =>
-    (filters.cat === 'all' || catOf(it) === filters.cat || (filters.cat === 'phone' && it.phone && catOf(it) !== 'probable')) &&
+  const k = filters.cat === 'need' ? 'need' : filters.cat === 'chance' ? 'chance' : '';
+  const list = allItems().filter(it =>
+    (k ? chanceOf(it)[k === 'need' ? 'isNeed' : 'isChance'] : filters.cat === 'all' || catOf(it) === filters.cat || (filters.cat === 'phone' && it.phone && catOf(it) !== 'probable')) &&
     (!filters.trade || it.trade === filters.trade) &&
     (!filters.status || (statusMap[it.id] || 'todo') === filters.status) &&
     (!filters.due || isDue(it)) &&
     (!q || (it.name + ' ' + it.addr + ' ' + TR[it.trade].label).toLowerCase().includes(q)));
+  return k ? list.sort((a, b) => chanceOf(b)[k] - chanceOf(a)[k]) : list;
 }
 
 let countAnim = 0;
@@ -1324,8 +1339,9 @@ function renderCounts() {
   const items = allItems();
   const n = { none: 0, social: 0, probable: 0, phone: 0 };
   const byTrade = {};
-  let due = 0;
+  let due = 0, nNeed = 0, nChance = 0;
   items.forEach(i => {
+    const ch = chanceOf(i); if (ch.isNeed) nNeed++; if (ch.isChance) nChance++;
     const c = catOf(i); n[c]++;
     if (isDue(i) && !isLocked(i)) due++;
     if (i.phone && c !== 'probable') n.phone++;
@@ -1338,6 +1354,9 @@ function renderCounts() {
   const top = Object.entries(byTrade).sort((a, b) => b[1] - a[1]).slice(0, 5);
   if (!due) filters.due = false;
   $('#pills').innerHTML =
+    `<div class="chance"><p class="chance-h">⭐ Prospects avec chance</p>` +
+    `<button class="pill pill-star" type="button" data-pk="need" aria-pressed="${filters.cat === 'need'}">🎯 ${nNeed} ont vraiment besoin d’un site</button>` +
+    `<button class="pill pill-star" type="button" data-pk="chance" aria-pressed="${filters.cat === 'chance'}">🤝 ${nChance} plus susceptibles de signer</button></div>` +
     (due ? `<button class="pill pill-due" type="button" data-due aria-pressed="${filters.due}">🔔 ${due} à relancer</button>` : '') +
     `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${n.social} avec réseaux sociaux seulement</button>` +
     `<button class="pill" type="button" data-pf="phone">📞 ${n.phone} avec numéro de téléphone</button>` +
@@ -1429,6 +1448,12 @@ $$('.seg button').forEach(b => b.addEventListener('click', () => {
 let dueCat = null;
 $('#pills').addEventListener('click', e => {
   const p = e.target.closest('.pill'); if (!p) return;
+  if (p.dataset.pk) { // re-cliquer désactive : retour à « Aucun site »
+    if (filters.cat === p.dataset.pk) { $('.seg button[data-f="none"]').click(); renderCounts(); return; }
+    filters.cat = p.dataset.pk; filters.due = false;
+    $$('.seg button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    shown = 150; renderCounts(); renderList(false); return;
+  }
   if (p.hasAttribute('data-due')) {
     const on = !filters.due;
     if (on) { dueCat = filters.cat; if (filters.cat !== 'all') $('.seg button[data-f="all"]').click(); }
@@ -1564,6 +1589,8 @@ function renderVerif() {
   else if (verifying) txt = '⏳ Vérification des noms de domaine en cours…';
   else txt = 'Pas encore vérifié automatiquement : contrôle sur Google avant de le démarcher.';
   if (c === 'social') txt += ' Il a une page sur les réseaux sociaux, mais pas de site.';
+  const ch = chanceOf(it);
+  if (ch.isNeed || ch.isChance) txt += ` ⭐ ${ch.isChance ? 'Bonne chance de signer' : 'A vraiment besoin d’un site'} : ${ch.why.join(', ')}.`;
   else if (c === 'none') txt += ' Il peut quand même avoir une page Facebook, Instagram ou de réservation : jette un œil sur Google avant d’y aller.';
   const g = 'https://www.google.com/search?q=' + encodeURIComponent(it.name + ' ' + (it.city || ''));
   $('#fVerif').innerHTML = `<p>${esc(txt)}</p><div class="row">
@@ -1740,10 +1767,16 @@ function renderPanel() {
     const saved = LS.get('vr_devis_cfg', {}), plan = LS.get('vr_plan', null);
     const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), now = new Date();
     p.innerHTML = `
-      <label class="field">Document<select id="dKind"><option value="devis">Devis</option><option value="facture">Facture</option></select></label>
-      <div class="row" id="dInvF" hidden>
-        <label class="field">Date de la facture<input id="dDate" type="date" value="${iso(now)}"></label>
-        <label class="field">Échéance de paiement<input id="dDue" type="date" value="${iso(new Date(+now + 30 * 864e5))}"></label>
+      <label class="field">Document<select id="dKind"><option value="devis">Devis</option><option value="facture">Facture</option><option value="acompte">Facture d’acompte</option></select></label>
+      <div id="dInvF" hidden>
+        <div class="row">
+          <label class="field">Date de la facture<input id="dDate" type="date" value="${iso(now)}"></label>
+          <label class="field">Échéance de paiement<input id="dDue" type="date" value="${iso(new Date(+now + 30 * 864e5))}"></label>
+        </div>
+        <div class="row">
+          <label class="field">Date de la prestation<input id="dWhen" type="date" value="${iso(now)}"></label>
+          <label class="field" id="dPaidF">Acompte déjà versé (€)<small>Facultatif</small><input id="dPaid" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        </div>
       </div>
       <div class="row">
         <label class="field">Prix du site (€)<input id="dPrice" type="number" min="0" step="10" value="${esc(saved.price || (plan && plan.prenom ? VR.planCalc(plan).price : $('#rPrice').value))}"></label>
@@ -1762,7 +1795,14 @@ function renderPanel() {
       </div>
       <button class="btn btn-main" id="dGo" type="button" style="width:100%">🧾 Ouvrir le devis imprimable</button>`;
     $('#dStatus').addEventListener('change', e => { $('#dVatF').hidden = e.target.value !== 'tva'; });
-    $('#dKind').addEventListener('change', e => { const inv = e.target.value === 'facture'; $('#dInvF').hidden = !inv; $('#dDepF').hidden = inv; $('#dGo').textContent = inv ? '🧾 Ouvrir la facture imprimable' : '🧾 Ouvrir le devis imprimable'; });
+    $('#dKind').addEventListener('change', e => {
+      const k = e.target.value;
+      $('#dInvF').hidden = k === 'devis'; $('#dDepF').hidden = k === 'facture'; $('#dPaidF').hidden = k !== 'facture';
+      $('#dGo').textContent = { devis: '🧾 Ouvrir le devis imprimable', facture: '🧾 Ouvrir la facture imprimable', acompte: '🧾 Ouvrir la facture d’acompte' }[k];
+    });
+    // La date de prestation suit la date de facture tant que tu ne l'as pas changée
+    let lastDate = $('#dDate').value;
+    $('#dDate').addEventListener('change', e => { if ($('#dWhen').value === lastDate) $('#dWhen').value = e.target.value; lastDate = e.target.value; });
     $('#dGo').addEventListener('click', openDevis);
     return;
   }
@@ -1803,9 +1843,11 @@ function openDevis() {
   const pct = (v, d) => { v = parseFloat(v); return isFinite(v) ? Math.min(100, Math.max(0, v)) : d; };
   const vat = pct($('#dVat').value, 20), dep = pct($('#dDep').value, 50);
   LS.set('vr_devis_cfg', Object.assign(LS.get('vr_devis_cfg', {}), { price, maint, name, contact, addr, siret, status: tva ? 'tva' : 'micro', vat, dep }));
-  const inv = $('#dKind').value === 'facture', nKey = inv ? 'vr_facture_n' : 'vr_devis_n';
+  const kind = $('#dKind').value, inv = kind !== 'devis', acpt = kind === 'acompte';
+  const nKey = inv ? 'vr_facture_n' : 'vr_devis_n'; // factures et factures d'acompte : une seule suite F-
   const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T12:00') : null;
   const invDate = day($('#dDate').value) || new Date(), invDue = day($('#dDue').value) || new Date(+invDate + 30 * 864e5);
+  const when = day($('#dWhen').value) || invDate;
   if (inv && invDue < invDate) { toast('L’échéance doit être après la date de la facture'); return; }
   const num = (LS.get(nKey, 0) || 0) + 1; // enregistré seulement si le document s'ouvre : pas de trou dans la numérotation
   // Suffixe propre à l'appareil : deux appareils ne produisent pas le même numéro de devis
@@ -1816,12 +1858,19 @@ function openDevis() {
   const money = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);
   const r2 = n => Math.round(n * 100) / 100;
   const vatAmt = tva ? r2(price * vat / 100) : 0, total = r2(price + vatAmt), deposit = r2(total * dep / 100);
+  const paidIn = kind === 'facture' ? $('#dPaid').value.trim() : '', paid = paidIn === '' ? 0 : r2(parseFloat(paidIn));
+  if (!(paid >= 0 && paid <= total)) { toast('L’acompte déjà versé doit être entre 0 et ' + money(total)); return; }
+  if (acpt && !(dep > 0)) { toast('Indique le pourcentage d’acompte à facturer'); return; }
+  // Facture d'acompte : dep % du TTC ; HT et TVA au prorata
+  const aHT = tva ? r2(price * dep / 100) : deposit, aVat = r2(deposit - aHT);
+  const amountDue = acpt ? deposit : r2(total - paid);
+  const docName = { devis: 'Devis', facture: 'Facture', acompte: 'Facture d’acompte' }[kind];
   const ht = tva ? ' HT' : '';
   const valid = new Date(now.getTime() + 30 * 864e5);
   const fd = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const it = fItem, t = TR[it.trade];
   const link = demoUrl(siteData(it));
-  const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${inv ? 'Facture' : 'Devis'} ${esc(ref)} — ${esc(it.name)}</title>
+  const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${docName} ${esc(ref)} — ${esc(it.name)}</title>
 <style>
 body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1b1b1f;margin:0;background:#eef0f4}
 .page{overflow-wrap:anywhere;max-width:800px;margin:24px auto;background:#fff;padding:48px;box-shadow:0 10px 40px rgba(0,0,0,.08);border-radius:8px}
@@ -1845,22 +1894,28 @@ small{font-size:12px}
 <div class="bar"><button onclick="window.print()">🖨️ Imprimer / PDF</button></div>
 <div class="page">
   <div class="top">
-    <div><h1>${inv ? 'FACTURE' : 'Devis'}</h1><div class="muted">N° ${esc(ref)}<br>Date : ${esc(fd(now))}<br>${inv ? `Échéance de paiement : ${esc(fd(invDue))}` : `Valable jusqu'au ${esc(fd(valid))}`}</div></div>
+    <div><h1>${acpt ? 'FACTURE D\'ACOMPTE' : inv ? 'FACTURE' : 'Devis'}</h1><div class="muted">N° ${esc(ref)}<br>Date : ${esc(fd(now))}<br>${inv ? `Date de la prestation : ${esc(fd(when))}<br>Échéance de paiement : ${esc(fd(invDue))}` : `Valable jusqu'au ${esc(fd(valid))}`}</div></div>
     <div class="box"><b>Émetteur</b><br>${name ? esc(name) : '<span class="blank">&nbsp;</span>'}<br>${addr ? esc(addr) + '<br>' : ''}${contact ? esc(contact) + '<br>' : ''}SIRET : ${siret ? esc(siret) : '<span class="blank">&nbsp;</span>'}${tva ? '' : '<br><small>Entrepreneur individuel (EI)</small>'}</div>
   </div>
   <div class="box" style="margin-bottom:8px"><b>Client</b><br>${esc(it.name)}<br>${esc([it.addr, it.postcode, it.city].filter(Boolean).join(', '))}${it.phone ? '<br>Tél. : ' + esc(it.phone) : ''}</div>
   <table>
     <thead><tr><th>Désignation</th><th class="n">Qté</th><th class="n">Prix</th></tr></thead>
-    <tbody>
+    <tbody>${acpt ? `
+      <tr><td><b>Acompte de ${esc(dep.toLocaleString('fr-FR'))} % sur la création d'un site vitrine</b><br><small class="muted">Site une page adapté au mobile pour ${esc(t.label.toLowerCase())}, d'un montant total de ${esc(money(tva ? price : total) + ht)}${tva ? ` (${esc(money(total))} TTC)` : ''}. Le solde sera facturé à la livraison.</small></td><td class="n">1</td><td class="n">${esc(money(aHT) + ht)}</td></tr>
+      ${tva ? `<tr><td>Total acompte HT</td><td></td><td class="n">${esc(money(aHT))}</td></tr>
+      <tr><td>TVA (${esc(vat.toLocaleString('fr-FR'))} %)</td><td></td><td class="n">${esc(money(aVat))}</td></tr>
+      <tr class="tot"><td>Total acompte TTC</td><td></td><td class="n">${esc(money(deposit))}</td></tr>` : `<tr class="tot"><td>Total acompte</td><td></td><td class="n">${esc(money(deposit))}</td></tr>`}` : `
       <tr><td><b>Création d'un site vitrine</b><br><small class="muted">Site une page adapté au mobile pour ${esc(t.label.toLowerCase())} : présentation, prestations, horaires, plan d'accès, bouton d'appel. Intégration des textes et photos fournis, mise en ligne.<br>Maquette : <a href="${esc(link)}">voir la maquette en ligne</a></small></td><td class="n">1</td><td class="n">${esc(money(price) + ht)}</td></tr>
       ${maint && !inv ? `<tr><td><b>Maintenance et hébergement</b><br><small class="muted">Hébergement, mises à jour des horaires et petites modifications. Sans engagement, résiliable chaque mois.</small></td><td class="n">mensuel</td><td class="n">${esc(money(maint) + ht)} / mois</td></tr>` : ''}
       ${tva ? `<tr><td>Total création HT</td><td></td><td class="n">${esc(money(price))}</td></tr>
       <tr><td>TVA (${esc(vat.toLocaleString('fr-FR'))} %)</td><td></td><td class="n">${esc(money(vatAmt))}</td></tr>
       <tr class="tot"><td>Total création TTC</td><td></td><td class="n">${esc(money(total))}</td></tr>` : `<tr class="tot"><td>Total création</td><td></td><td class="n">${esc(money(price))}</td></tr>`}
+      ${paid ? `<tr><td>Acompte déjà versé</td><td></td><td class="n">−${esc(money(paid))}</td></tr>
+      <tr class="tot"><td>Reste à payer${tva ? ' TTC' : ''}</td><td></td><td class="n">${esc(money(amountDue))}</td></tr>` : ''}`}
     </tbody>
   </table>
   ${tva ? (maint && !inv ? `<p class="muted"><small>La maintenance est soumise à la TVA au même taux (${esc(money(r2(maint * (1 + vat / 100))))} TTC / mois).</small></p>` : '') : '<p><b>TVA non applicable, art. 293 B du CGI.</b></p>'}
-  ${inv ? `<p><b>Montant à régler :</b> ${esc(money(total))}${tva ? ' TTC' : ''}, au plus tard le ${esc(fd(invDue))}.</p>
+  ${inv ? `<p><b>Montant à régler :</b> ${esc(money(amountDue))}${tva ? ' TTC' : ''}, au plus tard le ${esc(fd(invDue))}.</p>
   <p class="muted"><small>Escompte pour paiement anticipé : néant. En cas de retard de paiement, des pénalités de retard sont exigibles au taux d'intérêt de la Banque centrale européenne majoré de 10 points, ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 € (clients professionnels, art. L441-10 et D441-5 du Code de commerce).</small></p>
 </div></body></html>` : `
   <p><b>Conditions de paiement :</b> ${dep >= 100 ? `paiement intégral à la signature du devis (${esc(money(total))})` : dep <= 0 ? `paiement intégral à la livraison du site (${esc(money(total))})` : `${esc(dep.toLocaleString('fr-FR'))} % d'acompte à la signature du devis (${esc(money(deposit))}), ${esc(r2(100 - dep).toLocaleString('fr-FR'))} % à la livraison du site (${esc(money(r2(total - deposit)))})`}.${maint ? ' La maintenance est facturée mensuellement à partir de la mise en ligne.' : ''}</p>
@@ -1868,7 +1923,7 @@ small{font-size:12px}
   <div class="sign"><div>Date et signature de l'émetteur</div><div>Bon pour accord<br><small class="muted">Date, signature et cachet du client, précédés de la mention « Bon pour accord »</small></div></div>
 </div></body></html>`}`;
   const w = window.open('', '_blank');
-  if (!w) { toast('Autorise les fenêtres pop-up pour ouvrir ' + (inv ? 'la facture' : 'le devis')); return; }
+  if (!w) { toast('Autorise les fenêtres pop-up pour ouvrir ' + { devis: 'le devis', facture: 'la facture', acompte: 'la facture d’acompte' }[kind]); return; }
   LS.set(nKey, num);
   w.document.open(); w.document.write(html); w.document.close();
 }
