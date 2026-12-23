@@ -130,7 +130,7 @@ function docsCard() {
   const T = { devis: 'Devis', facture: 'Facture', acompte: 'Facture d’acompte' };
   const money = n => typeof n === 'number' && isFinite(n) ? n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }) : '';
   const fd = s => { const d = new Date(String(s) + 'T12:00'); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); };
-  const row = d => `<b>${esc(T[d.type] || 'Document')} ${esc(d.number || '')}</b> <small>· ${esc(fd(d.date))}</small><p class="muted">${esc(d.client || 'Client')}${money(d.total) ? ' · ' + esc(money(d.total)) : ''}</p>`;
+  const row = d => `<b>${esc(T[d.type] || 'Document')} ${esc(typeof d.number === 'string' ? d.number : '')}</b> <small>· ${esc(fd(d.date))}</small><p class="muted">${esc(typeof d.client === 'string' && d.client ? d.client : 'Client')}${money(d.total) ? ' · ' + esc(money(d.total)) : ''}</p>`;
   return `<section class="card"><p class="kick">📄 Mes devis et factures · ${docs.length}</p>
     <ul class="log">${docs.slice(-20).reverse().map(d => d && typeof d === 'object' ? (typeof d.id === 'string' && d.id
       ? `<li><a class="due-a" href="index.html#p=${esc(encodeURIComponent(d.id))}">${row(d)}</a><span aria-hidden="true">›</span></li>`
@@ -157,19 +157,35 @@ function backupSave() {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   bkSay(`Sauvegarde téléchargée (${Object.keys(data).length} éléments).`);
 }
-// Retourne { date, data } avec uniquement les clés acceptées, ou un message d'erreur.
+// Forme attendue de chaque clé connue : un fichier modifié à la main ne doit jamais casser les pages.
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), isStr = v => typeof v === 'string', isNum = v => typeof v === 'number' && isFinite(v);
+const arrOf = f => v => Array.isArray(v) && v.every(f), objOf = f => v => isObj(v) && Object.values(v).every(f);
+const isId = v => isStr(v) || isNum(v);
+const isItem = i => isObj(i) && isStr(i.id) && isStr(i.name) && isStr(i.trade) && !!VR.TRADES[i.trade] && (i.lat == null || isNum(i.lat)) && (i.lon == null || isNum(i.lon));
+const SHAPES = {
+  vr_journal: arrOf(x => isObj(x) && isNum(x.t) && isStr(x.x)),
+  vr_notes: objOf(n => isObj(n) && ['note', 'due', 'name'].every(k => n[k] == null || isStr(n[k]))),
+  vr_status: objOf(isStr), vr_status_ts: objOf(isNum), vr_daily: objOf(isNum), vr_road: arrOf(isStr),
+  vr_docs: arrOf(isObj), vr_plan: isObj, vr_devis_cfg: isObj, vr_site: objOf(isObj), vr_dns2: objOf(isObj), vr_presence: objOf(isStr),
+  vr_last: v => isObj(v) && isId(v.id) && isStr(v.name), vr_manual: arrOf(isItem),
+  vr_devis_n: v => Number.isInteger(v) && v >= 0, vr_facture_n: v => Number.isInteger(v) && v >= 0, vr_stop: v => typeof v === 'boolean'
+};
+const shapeOf = k => SHAPES[k] || (k.startsWith('vr_scan3_') ? v => isObj(v) && isNum(v.ts) && arrOf(isItem)(v.items) : k.startsWith('vr_x_') ? isObj : () => true);
+// Retourne { date, data, skipped } avec uniquement les clés acceptées, ou un message d'erreur.
 function backupParse(text) {
   let j; try { j = JSON.parse(text); } catch (e) { return 'Ce fichier n’est pas une sauvegarde valide.'; }
   if (!j || typeof j !== 'object' || !j.data || typeof j.data !== 'object' || Array.isArray(j.data)) return 'Ce fichier n’est pas une sauvegarde Novazone.';
-  const data = {}; let size = 0;
+  const data = {}, skipped = []; let size = 0;
   for (const [k, v] of Object.entries(j.data)) {
     if (!BK_OK(k) || typeof v !== 'string') continue;
+    let val; try { val = JSON.parse(v); } catch (e) { skipped.push(k); continue; }
+    if (!shapeOf(k)(val)) { skipped.push(k); continue; }
     size += k.length + v.length; data[k] = v;
   }
   if (size > 5e6) return 'Sauvegarde trop lourde (plus de 5 Mo).';
-  if (!Object.keys(data).length) return 'Cette sauvegarde ne contient aucune donnée à restaurer.';
+  if (!Object.keys(data).length) return 'Cette sauvegarde ne contient aucune donnée à restaurer.' + (skipped.length ? ' Éléments invalides : ' + skipped.join(', ') + '.' : '');
   const d = new Date(j.date);
-  return { date: isNaN(d) ? '' : d.toLocaleDateString('fr-FR'), data };
+  return { date: isNaN(d) ? '' : d.toLocaleDateString('fr-FR'), data, skipped };
 }
 function render() {
   const plan = LS.get('vr_plan', null), main = $('#main');
@@ -234,7 +250,7 @@ document.addEventListener('change', e => {
     if (!confirm(`Restaurer la sauvegarde${r.date ? ' du ' + r.date : ''} ? Tes données actuelles du même type seront remplacées.`)) return;
     try { Object.entries(r.data).forEach(([k, v]) => localStorage.setItem(k, v)); }
     catch (err) { bkSay('Restauration incomplète : la mémoire du navigateur est pleine.'); return; }
-    render(); bkSay(`Sauvegarde restaurée ✓ (${Object.keys(r.data).length} éléments).`);
+    render(); bkSay(`Sauvegarde restaurée ✓ (${Object.keys(r.data).length} éléments).` + (r.skipped.length ? ` Ignorés car invalides : ${r.skipped.join(', ')}.` : ''));
   }, () => bkSay('Impossible de lire ce fichier.'));
 });
 document.addEventListener('change', e => {
