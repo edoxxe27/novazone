@@ -728,7 +728,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=11"></script>
+<script src="trades.js?v=12"></script>
 <script>
 (function () {
 'use strict';
@@ -753,12 +753,20 @@ const STATUS_LABEL = Object.fromEntries(STATUSES);
 /* ---------- Stockage ---------- */
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  set: VR.save
 };
 const statusMap = LS.get('vr_status', {});
 const siteMap = LS.get('vr_site', {});
 const statusTs = LS.get('vr_status_ts', {}); // id -> date du dernier changement de statut
 const notes = LS.get('vr_notes', {}); // id -> { note, due: 'AAAA-MM-JJ', name }
+// Une restauration dans « Mon plan » ou un autre onglet a pu changer ces données : on les relit, sinon le prochain enregistrement les écraserait.
+function resync() {
+  const maps = { vr_status: statusMap, vr_site: siteMap, vr_status_ts: statusTs, vr_notes: notes, vr_presence: presence };
+  for (const k in maps) { const o = maps[k]; Object.keys(o).forEach(x => delete o[x]); Object.assign(o, LS.get(k, {})); }
+  if (current && !$('#app').hidden) { renderCounts(); renderList(false); }
+}
+addEventListener('storage', e => { if (!e.key || /^vr_(status|site|status_ts|notes|presence)$/.test(e.key)) resync(); });
+addEventListener('pageshow', e => { if (e.persisted) resync(); });
 const localDay = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const noteDue = it => { const n = notes[it.id]; return !!(n && n.due && n.due <= localDay()); };
 const isDue = it => dueDays(it) > 0 || noteDue(it);
@@ -1577,7 +1585,7 @@ function openFiche(it) {
   $('#fStatus').value = statusMap[it.id] || 'todo';
   $('#fNote').value = (notes[it.id] || {}).note || ''; $('#fDue').value = (notes[it.id] || {}).due || '';
   const tel = $('#fTel');
-  if (it.phone) { tel.textContent = '📞 ' + it.phone; tel.href = 'tel:' + it.phone.replace(/[^\d+]/g, ''); tel.removeAttribute('aria-disabled'); }
+  if (it.phone) { tel.textContent = '📞 ' + it.phone; tel.href = VR.telHref(it.phone); tel.removeAttribute('aria-disabled'); }
   else { tel.textContent = 'Non renseigné'; tel.removeAttribute('href'); tel.setAttribute('aria-disabled', 'true'); }
   $('#tGoogle').href = 'https://www.google.com/search?q=' + encodeURIComponent(`"${it.name}" ${it.city || ''} site`);
   openDlg(fiche);
@@ -1745,7 +1753,7 @@ function socialUrl(v, host) { v = String(v).trim(); return /^https?:\/\//i.test(
 function smsHref(it) {
   const me = (LS.get('vr_devis_cfg', {}).name || '').trim();
   const body = `Bonjour, voici la maquette du site que j'ai préparée pour ${it.name}, offerte et sans engagement : ${demoUrl(siteData(it))}` + (me ? `\n${me}` : '');
-  return 'sms:' + it.phone.split(/[;,]/)[0].replace(/[^\d+]/g, '') + '?&body=' + encodeURIComponent(body);
+  return VR.telHref(it.phone).replace('tel:', 'sms:') + '?&body=' + encodeURIComponent(body);
 }
 
 const tabsEl = $('#fTabs');
@@ -1973,7 +1981,7 @@ document.addEventListener('click', e => { const j = e.target.closest('.js-pay');
 
 /* ---------- Questionnaire du plan gratuit ---------- */
 const QUIZ = [
-  { k: 'prenom', q: 'Comment tu t’appelles ?', text: 'Ton prénom', help: 'Il s’affichera sur tes maquettes et tes devis.', max: 40 },
+  { k: 'prenom', q: 'Comment tu t’appelles ?', text: 'Ton prénom', help: 'Il s’affichera dans ton plan et ton profil.', max: 40 },
   { k: 'situation', q: 'Tu fais quoi en ce moment ?', opts: [['etudiant', '🎓 Je suis étudiant·e'], ['salarie', '💼 Je suis salarié·e'], ['recherche', '🔎 Je cherche un emploi'], ['independant', '🧰 Je suis indépendant·e'], ['autre', '✨ Autre chose']] },
   { k: 'goal', q: 'Combien voudrais-tu gagner en plus chaque mois ?', opts: [['300', '300 €'], ['500', '500 €'], ['1000', '1 000 €'], ['2000', '2 000 € ou plus']] },
   { k: 'hours', q: 'Combien d’heures par semaine peux-tu y mettre ?', opts: [['2-5', '2 à 5 heures'], ['5-10', '5 à 10 heures'], ['10-20', '10 à 20 heures'], ['20+', 'Plus de 20 heures']] },
@@ -2065,12 +2073,15 @@ $('#payOk').addEventListener('change', () => { $('.consent').classList.remove('n
   const u = new URL(location.href), pl = VR.PLANS.find(p => p.id === u.searchParams.get('paye'));
   const sid = u.searchParams.get('session_id');
   const refresh = () => { if (!$('#app').hidden) renderList(false); };
-  if (u.searchParams.has('paye') || sid) { u.searchParams.delete('paye'); u.searchParams.delete('session_id'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+  const clean = () => { u.searchParams.delete('paye'); u.searchParams.delete('session_id'); history.replaceState(null, '', u.pathname + u.search + location.hash); };
+  // Paiement à vérifier : l'adresse garde la session jusqu'à la réponse, pour que recharger la page réessaie vraiment
+  if (!(VR.API && sid) && (u.searchParams.has('paye') || sid)) clean();
   if (!VR.API) {
     if (pl) { LS.set('vr_pro', { plan: pl.id, until: Date.now() + pl.months * 31 * 864e5 }); toast('Formule ' + pl.name + ' activée : toutes les villes sont débloquées 🎉'); }
   } else if (sid) {
     toast('Vérification de ton paiement…');
     VR.claimAccess(sid).then(r => {
+      if (r.status < 500) clean();
       const p = r.ok && r.d.active && VR.PLANS.find(x => x.id === r.d.plan);
       if (p) { toast('Formule ' + p.name + ' activée 🎉 Ta clé d’accès est dans « Mon plan ».'); refresh(); }
       else toast(r.status === 410 ? 'Ce lien de paiement a expiré. Utilise ta clé d’accès dans « Mon plan ».' : 'Paiement non confirmé. Si tu as été débité, écris-nous : ' + VR.LEGAL.email);

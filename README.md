@@ -22,7 +22,7 @@ Données © contributeurs OpenStreetMap (ODbL). Imagerie satellite © Esri.
 
 ## Plan gratuit et abonnement
 
-- **Questionnaire** (6 questions + « comment nous as-tu connus ») → plan perso calculé (`VR.planCalc` dans `trades.js`).
+- **Questionnaire** (7 questions, dont « comment nous as-tu découverts ») → plan perso calculé (`VR.planCalc` dans `trades.js`).
 - **Plan gratuit** : 3 commerces débloqués par ville, les autres sont verrouillés.
 - **Mon plan** (`plan.html`) : objectif, compteur du jour, feuille de route, journal.
 - **Formules** : `VR.PLANS` dans `trades.js`. Colle le lien Stripe Payment Link de chaque formule dans `link`, et règle la redirection après paiement sur `https://edoxxe27.github.io/novazone/index.html?paye=<id>`.
@@ -38,4 +38,4 @@ Tant que `API` est vide dans `trades.js`, le site garde l'ancien mode (`?paye=` 
 3. Redirection des 3 liens de paiement : `…/index.html?paye=<formule>&session_id={CHECKOUT_SESSION_ID}`.
 4. Mettre `https://<projet>.vercel.app/api` dans `API` (`trades.js`).
 
-Après paiement, le site échange la session Stripe contre une clé d'accès (valable 48 h après l'achat), affichée dans « Mon plan ». À chaque visite, il revérifie l'abonnement. Tests : `node api/_core.test.mjs`.
+Après paiement, le site échange la session Stripe contre une clé d'accès (valable 48 h après l'achat), affichée dans « Mon plan ». À chaque visite, il revérifie l'abonnement. Tests : `for t in api/*.test.mjs; do node $t; done`.

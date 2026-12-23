@@ -283,8 +283,10 @@
     const res = new Array(7).fill(null);
     let any = false;
     const dayRe = /^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)+)(.*)$/;
-    for (let rule of s.split(';')) {
-      rule = rule.trim();
+    // « Mo-Fr 09:00-12:00, Sa 10:00-12:00 » : après une heure, « , jour » ouvre une règle qui s'ajoute aux précédentes
+    for (let rule of s.replace(/(:\d\d)\s*,\s*(?=(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)\b)/g, '$1;+').split(';')) {
+      const add = rule[0] === '+';
+      rule = rule.replace(/^\+/, '').trim();
       if (!rule) continue;
       const m = rule.match(dayRe);
       let daysPart = 'Mo-Su', timePart = rule;
@@ -311,11 +313,29 @@
       let r;
       while ((r = re.exec(timePart))) ranges.push(fmtTime(r[1], r[2]) + ' – ' + fmtTime(r[3], r[4]));
       if (!ranges.length) continue;
-      days.forEach(d => { res[d] = ranges.join(', '); });
+      days.forEach(d => { res[d] = (add && res[d] && res[d] !== 'Fermé' ? res[d] + ', ' : '') + ranges.join(', '); });
       any = true;
     }
     if (!any) return null;
     return FR_DAYS.map((d, i) => ({ day: d, text: res[i] || 'Fermé' }));
+  }
+
+  /** Lien d'appel : OSM sépare parfois plusieurs numéros par « ; », on appelle le premier. */
+  const telHref = s => 'tel:' + String(s).trim().split(/[;,/]/)[0].replace(/[^\d+]/g, '');
+
+  /** Enregistre dans localStorage. Mémoire pleine : on retire les scans les plus anciens (retéléchargeables) plutôt que de perdre un statut, une note ou une facture. */
+  function save(k, v) {
+    const s = JSON.stringify(v), store = g.localStorage;
+    try { store.setItem(k, s); return true; } catch (e) { /* pleine ou bloquée */ }
+    try {
+      const age = x => { try { return JSON.parse(store.getItem(x)).ts || 0; } catch (e) { return 0; } };
+      const scans = Object.keys(store).filter(x => x.startsWith('vr_scan3_') && x !== k).map(x => [age(x), x]).sort((a, b) => a[0] - b[0]);
+      for (const [, old] of scans) {
+        store.removeItem(old);
+        try { store.setItem(k, s); return true; } catch (e) { /* encore pleine */ }
+      }
+    } catch (e) { /* stockage bloqué */ }
+    return false;
   }
 
   function esc(s) {
@@ -609,6 +629,6 @@
     return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -68,17 +68,17 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
   <main id="main"></main>
   <p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton plan est enregistré sur cet appareil. Aucun revenu n'est garanti : ton plan est une estimation, et le montant « encaissé » vient des commerces que tu as passés en « Signé » sur la carte.</p>
 </div>
-<script src="trades.js?v=11"></script>
+<script src="trades.js?v=12"></script>
 <script>
 (function () {
 'use strict';
 const VR = window.VR, esc = VR.esc, $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  set: VR.save
 };
 const eur = n => n.toLocaleString('fr-FR') + ' €';
-const day = () => new Date().toISOString().slice(0, 10);
+const day = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const TIPS = [
   'Passe en boutique en milieu de matinée ou d’après-midi : c’est quand le patron a le plus de temps.',
   'Montre la maquette sur ton téléphone avant de parler prix : on achète ce qu’on voit.',

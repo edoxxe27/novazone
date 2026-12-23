@@ -331,7 +331,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
 </head>
 <body>
 <div id="root"></div>
-<script src="trades.js?v=11"></script>
+<script src="trades.js?v=12"></script>
 <script>
 (function () {
   'use strict';
@@ -406,7 +406,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   const E = (tag, k, cls) => `<${tag} data-k="${k}"${cls ? ` class="${cls}"` : ''}>${T(k)}</${tag}>`;
 
   const phone = (data.p || '').trim();
-  const tel = phone ? 'tel:' + phone.replace(/[^\d+]/g, '') : '#contact';
+  const tel = phone ? VR.telHref(phone) : '#contact';
   const addr = [data.a, data.c].filter(Boolean).join(', ');
   const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([data.n, data.a, data.c].filter(Boolean).join(' '));
   const hours = VR.parseOSMHours(data.h);
