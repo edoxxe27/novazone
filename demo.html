@@ -230,7 +230,7 @@ html.anim .callbar.in{transform:none}
 /* ===== Premium : visible dès le haut de page ===== */
 .announce{background:var(--gold);color:#16130f;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:10px 0;position:relative;z-index:21}
 .announce a{font-weight:700}
-.topacts{display:flex;gap:8px;align-items:center}
+.topacts{flex:none;display:flex;gap:8px;align-items:center}
 @media (max-width:520px){.premium .topacts .btn-p{display:none}}
 .resa-wrap{background:color-mix(in srgb,var(--gold) 10%,var(--bg))}
 .resa-grid{display:grid;gap:48px;align-items:center}
@@ -325,7 +325,7 @@ body.editing [data-k]:focus{outline-style:solid}
 body.editing{padding-top:120px}
 .announce a{display:inline-block;padding:12px 4px;margin:-12px 0}
 h1,[data-k="n"]{overflow-wrap:anywhere}
-@media (max-width:600px){.editbar{padding:10px;gap:8px}.editbar p{flex:1 1 100%;font-size:.82rem}.editbar .btn{flex:1}}
+@media (max-width:600px){.editbar{padding:10px;gap:8px}.editbar p{flex:1 1 100%;font-size:.82rem}.editbar .btn{flex:1 1 auto}}
 body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
 </style>
 </head>
