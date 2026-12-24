@@ -544,7 +544,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       <div class="wrap">
         <p class="kick">E-mail pro</p>
         <h2>Connecte ton e-mail professionnel</h2>
-        <p class="lead">Enregistre-le une fois : dans chaque fiche, le bouton « ✉️ Envoyer le mail » ouvre ta messagerie avec le mail déjà prêt pour le commerce. Il ne te reste qu’à appuyer sur Envoyer.</p>
+        <p class="lead">Enregistre-le une fois : dans chaque fiche, le bouton « ✉️ Envoyer le mail » envoie le mail au commerce en 1 clic avec Gmail. Avec une autre messagerie, elle s’ouvre avec le mail déjà prêt.</p>
         <form class="mailhome" id="hMail" novalidate>
           <label class="field">Ton e-mail professionnel<input id="hFrom" type="email" maxlength="120" autocomplete="email" placeholder="toi@tonentreprise.fr"></label>
           <label class="field">Ta messagerie<select id="hVia"></select></label>
@@ -1883,11 +1883,22 @@ function renderPanel() {
       if (!cfg.from) { toast('Enregistre d’abord ton e-mail pro'); $('#mFrom').focus(); return; }
       const lines = ta.value.split('\n');
       const hasSubj = /^Objet\s*:/.test(lines[0]);
-      const url = mailUrl(cfg, to, hasSubj ? lines[0].replace(/^Objet\s*:\s*/, '') : 'Une maquette de site pour ' + fItem.name, (hasSubj ? lines.slice(1) : lines).join('\n').replace(/^\n+/, ''));
+      const subject = hasSubj ? lines[0].replace(/^Objet\s*:\s*/, '').trim() : 'Une maquette de site pour ' + fItem.name;
+      const body = (hasSubj ? lines.slice(1) : lines).join('\n').replace(/^\n+/, '');
+      const it = fItem, btn = $('#mSend'), sent = () => { if ((statusMap[it.id] || 'todo') === 'todo') setStatusFor(it.id, 'contacted'); };
+      if (cfg.via === 'gmail' && VR.GOOGLE_ID) { // envoi direct, sans ouvrir Gmail
+        btn.disabled = true; btn.textContent = '⏳ Envoi…';
+        gmailSend(cfg.from, to, subject, body).then(() => {
+          sent(); toast('Mail envoyé à ' + to + ' ✓');
+          const m = LS.get('vr_sent', {}); m[it.id] = Date.now(); LS.set('vr_sent', m);
+        }, e => toast(e && e.message ? e.message : 'Envoi impossible, réessaie.')).finally(() => { btn.disabled = false; btn.textContent = '✉️ Envoyer le mail'; });
+        return;
+      }
+      const url = mailUrl(cfg, to, subject, body);
       if (cfg.via === 'app') location.href = url; else window.open(url, '_blank', 'noopener');
-      if ((statusMap[fItem.id] || 'todo') === 'todo') setStatusFor(fItem.id, 'contacted');
-      toast('Ta messagerie s’ouvre avec le mail prêt : il ne reste qu’à appuyer sur Envoyer');
+      sent(); toast('Ta messagerie s’ouvre avec le mail prêt : il ne reste qu’à appuyer sur Envoyer');
     });
+    if ((LS.get('vr_mail', {}).via || 'gmail') === 'gmail' && VR.GOOGLE_ID) loadGsi().catch(() => {}); // prêt avant le clic : la fenêtre Google n'est pas bloquée
   }
   if (askName) $('#meName').addEventListener('input', e => { LS.set('vr_devis_cfg', Object.assign(LS.get('vr_devis_cfg', {}), { name: e.target.value.trim() })); refresh(); });
   if (isEmail) { const cb = $('#optStop'); cb.checked = LS.get('vr_stop', true); cb.addEventListener('change', () => { LS.set('vr_stop', cb.checked); refresh(); }); }
@@ -1908,7 +1919,7 @@ function mailSetup() {
   const c = LS.get('vr_mail', {});
   const opts = Object.entries(MAIL_VIA).map(([k, v]) => `<option value="${k}"${(c.via || 'gmail') === k ? ' selected' : ''}>${esc(v)}</option>`).join('');
   return `<details class="mailcfg"${c.from ? '' : ' open'}><summary>📮 Mon e-mail pro : <b id="mFromLbl">${c.from ? esc(c.from) : 'à connecter'}</b></summary>
-    <label class="field">Ton e-mail professionnel<small>Les mails partent de cette adresse, depuis ta messagerie</small><input id="mFrom" type="email" maxlength="120" autocomplete="email" placeholder="toi@tonentreprise.fr" value="${esc(c.from || '')}"></label>
+    <label class="field">Ton e-mail professionnel<small>Avec Gmail, le mail part directement en 1 clic (Google te demande ton accord la première fois). Sinon, ta messagerie s’ouvre avec le mail prêt.</small><input id="mFrom" type="email" maxlength="120" autocomplete="email" placeholder="toi@tonentreprise.fr" value="${esc(c.from || '')}"></label>
     <label class="field">Ta messagerie<select id="mVia">${opts}</select></label>
     <button class="btn btn-ghost" id="mSave" type="button">💾 Enregistrer mon e-mail</button></details>`;
 }
@@ -1934,8 +1945,42 @@ function bindMailSetup(done) {
     msg.textContent = 'Connecté : ' + from; toast('E-mail pro enregistré ✓');
   });
 })();
-// Ouvre la fenêtre « Nouveau message » de la messagerie choisie, déjà remplie
-// shortcut: le mail part depuis la messagerie de l'utilisateur (1 appui sur Envoyer) ; l'envoi 100 % automatique demanderait la validation Google/Microsoft d'un accès OAuth
+/* ---------- Envoi direct par Gmail ----------
+   Le navigateur demande à Google l'autorisation d'envoyer (une fois), puis envoie le mail lui-même :
+   rien ne passe par le serveur Novazone, et l'autorisation reste en mémoire le temps de la visite. */
+let gsiP = null, gmailTok = null;
+function loadGsi() {
+  return gsiP = gsiP || new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = ok; s.onerror = () => { gsiP = null; ko(new Error('Google ne répond pas, réessaie.')); }; document.head.appendChild(s);
+  });
+}
+function gmailToken(hint) {
+  if (gmailTok && gmailTok.exp > Date.now()) return Promise.resolve(gmailTok.t);
+  return loadGsi().then(() => new Promise((ok, ko) => {
+    google.accounts.oauth2.initTokenClient({
+      client_id: VR.GOOGLE_ID, scope: 'https://www.googleapis.com/auth/gmail.send', hint,
+      callback: r => { if (r && r.access_token) { gmailTok = { t: r.access_token, exp: Date.now() + ((+r.expires_in || 3600) - 60) * 1000 }; ok(r.access_token); } else ko(new Error('Autorisation Gmail refusée.')); },
+      error_callback: () => ko(new Error('Autorise Novazone à envoyer depuis Gmail pour un envoi en 1 clic.'))
+    }).requestAccessToken({ prompt: '' });
+  }));
+}
+const b64utf8 = s => { let b = ''; new TextEncoder().encode(s).forEach(c => { b += String.fromCharCode(c); }); return btoa(b); };
+function rawMail(to, subject, body) { // message MIME en UTF-8 ; l'adresse « to » est déjà validée (pas d'espace ni de retour à la ligne)
+  const m = ['To: ' + to, 'Subject: =?UTF-8?B?' + b64utf8(subject.replace(/[\r\n]+/g, ' ')) + '?=', 'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64utf8(body).replace(/.{76}/g, '$&\r\n')].join('\r\n');
+  return b64utf8(m).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function gmailSend(from, to, subject, body) {
+  const t = await gmailToken(from);
+  const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ raw: rawMail(to, subject, body) })
+  });
+  if (r.ok) return;
+  if (r.status === 401) gmailTok = null;
+  throw new Error(r.status === 401 ? 'Autorisation Gmail expirée, appuie à nouveau.' : r.status === 429 ? 'Gmail limite les envois pour le moment, réessaie plus tard.' : 'Gmail a refusé l’envoi (' + r.status + ').');
+}
+// Ouvre la fenêtre « Nouveau message » de la messagerie choisie, déjà remplie (Outlook, appli mail)
 function mailUrl(c, to, subject, body) {
   const q = (o) => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   if (c.via === 'gmail') return 'https://mail.google.com/mail/?' + q({ view: 'cm', fs: 1, authuser: c.from, to, su: subject, body });
