@@ -16,6 +16,7 @@ assert.deepEqual(declared(page + '<script type="application/ld+json">{cassé</sc
 // Comptes : seulement un vrai compte, jamais une publication
 assert.deepEqual(['@gaia_roanne', 'https://www.instagram.com/gaia_roanne/?hl=fr', 'https://www.instagram.com/p/C-0g/', 'https://www.instagram.com/explore', 'https://evil.com/x', ''].map(v => account(v, 'instagram')), ['gaia_roanne', 'gaia_roanne', '', '', '', '']);
 assert.equal(account('https://fr-fr.facebook.com/lamaisondesfillesroanne', 'facebook'), 'lamaisondesfillesroanne');
+assert.equal(declared('<html>', g), null);
 const I = (title, url, imageUrl, w = 800, h = 600) => ({ title, url, imageUrl, imageWidth: w, imageHeight: h });
 const IG = n => `https://s.cdninstagram.com/v/photo_numero_${n}.jpg?oe=6B325795`, c = u => ({ image_versions2: { candidates: [{ url: u }] } });
 let calls = [], down = false, key = 'Bearer k';
@@ -27,7 +28,7 @@ globalThis.fetch = async (u, o) => {
   const q = JSON.parse(o.body);
   if (q.alexandria) { calls.push(q.alexandria.capability); if (down) return new Response('', { status: 500 }); return Response.json({ data: { alexandria: [{ data: data[q.alexandria.capability](q.alexandria.options) }] } }); }
   calls.push('search');
-  return Response.json({ data: { images: [I('Gaïa à Roanne', 'https://tourisme.fr/gaia', 'https://cdn.fr/photo-officielle-800x520.webp'), I('Gaïa à Roanne', 'https://tourisme.fr/gaia', 'https://cdn.fr/photo-officielle.webp'), I('@gaia_roanne', 'https://www.instagram.com/gaia_roanne/', 'https://lookaside.instagram.com/seo/?media_id=1'), I('Gaïa Roanne', 'https://a.fr', 'https://a.fr/mini.jpg', 200, 200), I('Gaïa, bar à Roanne', 'https://www.le-pays.fr/x', 'https://img.le-pays.fr/p.jpg'), I('Gaia NYC', 'https://b.com', 'https://b.com/z.jpg')],
+  return Response.json({ data: { images: [I('Gaïa à Roanne', 'https://tourisme.fr/gaia', 'https://cdn.fr/photo-officielle-800x520.webp'), I('Gaïa à Roanne', 'https://tourisme.fr/gaia', 'https://cdn.fr/photo-officielle.webp'), I('@gaia_roanne', 'https://www.instagram.com/gaia_roanne/', 'https://lookaside.instagram.com/seo/?media_id=1'), I('Gaïa à Roanne', 'https://tourisme.fr/gaia', 'https://cdn.fr/voisin/restaurant-d-a-cote.webp'), I('Gaïa Roanne', 'https://a.fr', 'https://a.fr/mini.jpg', 200, 200), I('Gaïa, bar à Roanne', 'https://www.le-pays.fr/x', 'https://img.le-pays.fr/p.jpg'), I('Gaia NYC', 'https://b.com', 'https://b.com/z.jpg')],
     web: [{ title: 'Gaïa Roanne', url: 'https://www.facebook.com/gaia.roanne' }, { title: 'Gaia Rose', url: 'https://www.facebook.com/gaiarose' }] } });
 };
 const base = ['https://cdn.fr/1.webp', 'https://cdn.fr/2.webp', 'https://cdn.fr/photo-officielle-800x520.webp', IG(1), IG(2), 'https://s.xx.fbcdn.net/photo_facebook_1.avif?oe=6B325694'];

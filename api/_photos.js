@@ -5,12 +5,12 @@
 import { grab, norm, ARTICLES, STOP } from './_site.js';
 
 const HOSTS = ['https://edoxxe27.github.io', 'https://novazone-pi.vercel.app'];
-const MAX = 24, PAGES = 4, TIMEOUT = 15000;
+const MAX = 24, PAGES = 8, TIMEOUT = 15000;
 const SOCIAL = /(^|\.)(instagram|facebook|tiktok|pinterest|x|twitter)\.com$/;
 // Presse et banques d'images : photos de professionnels, protégées et surveillées
 const PROTECTED = /(^|\.)(le-pays|leprogres|centrefrance|ouest-france|sudouest|ladepeche|lavoixdunord|leparisien|lefigaro|ledauphine|laprovence|nicematin|lamontagne|actu|gettyimages|shutterstock|alamy|istockphoto|dreamstime|adobe)\.(fr|com)$/;
 // lookaside : adresses réservées aux moteurs de recherche, elles ne renvoient pas d'image à un visiteur
-const JUNK = /^https:\/\/lookaside\.|placeholder|profile_pic|avatar|favicon|sprite|\/map[./_-]|marker|staticmap|pictheme|\.svg(\?|$)|\.gif(\?|$)/i;
+const JUNK = /^https:\/\/(lookaside|pano)\.|placeholder|\/icons?[/_-]|t_d_search|profile_pic|avatar|favicon|sprite|\/map[./_-]|marker|staticmap|pictheme|\.svg(\?|$)|\.gif(\?|$)/i;
 
 const host = u => { try { return new URL(u).hostname; } catch (e) { return ''; } };
 const okImg = u => typeof u === 'string' && u.length < 1000 && /^https:\/\/[^\s"'<>]+$/.test(u) && !JUNK.test(u) && !PROTECTED.test(host(u));
@@ -29,18 +29,20 @@ function named(text, b) {
   return (words.length > 0 && words.every(w => t.includes(' ' + w + ' '))) || (full.length >= 8 && t.replace(/ /g, '').includes(full));
 }
 
-// Photos déclarées par une page (données schema.org), seulement celles de la fiche qui porte ce nom et cette ville
+// Photos déclarées par une page (données schema.org), seulement celles de la fiche qui porte ce nom et cette ville ; null si la page n'a pas une telle fiche
 export function declared(html, b) {
-  const out = [];
+  const out = []; let card = false;
   const visit = o => {
     if (Array.isArray(o)) return o.forEach(visit);
     if (!o || typeof o !== 'object') return;
-    if (o.image && o.address && about([o.name, JSON.stringify(o.address)].join(' '), b)) [].concat(o.image).forEach(i => out.push(typeof i === 'string' ? i : i && (i.contentUrl || i.url)));
+    if (o.image && o.address && about([o.name, JSON.stringify(o.address)].join(' '), b)) card = true, [].concat(o.image).forEach(i => out.push(typeof i === 'string' ? i : i && (i.contentUrl || i.url)));
     Object.values(o).forEach(visit);
   };
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { visit(JSON.parse(m[1])); } catch (e) { /* bloc illisible */ } }
-  return out.filter(okImg);
+  return card ? out.filter(okImg) : null;
 }
+// Dossier d'une image, sans les réglages de taille : « …/upload/t_x,f_auto/a.jpg » → « …/upload »
+const folder = u => new URL(u).origin + new URL(u).pathname.split('/').slice(0, -1).filter(p => !p.includes(',')).join('/');
 
 async function post(path, body, key) {
   const r = await fetch('https://api.firecrawl.dev/v2/' + path, { method: 'POST', signal: AbortSignal.timeout(TIMEOUT), headers: { ...(key && { authorization: 'Bearer ' + key }), 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -85,10 +87,12 @@ export async function find(b, key) {
   const ig = account(b.ig, 'instagram') || social('instagram'), fb = account(b.fb, 'facebook') || social('facebook');
   const pages = [...new Set(links)].filter(u => host(u) && !SOCIAL.test(host(u))).slice(0, PAGES);
   const [decl, posts, feed] = await Promise.all([
-    Promise.all(pages.map(async u => { const p = await grab(u); return p ? declared(p.html, b) : []; })), key && ig ? insta(ig, key) : [], key && fb ? facebook(fb, key) : []]);
-  const big = hits.filter(i => okImg(i.imageUrl) && Math.min(i.imageWidth || 0, i.imageHeight || 0) >= 300).map(i => i.imageUrl);
+    Promise.all(pages.map(async u => { const p = await grab(u); return p && declared(p.html, b); })), key && ig ? insta(ig, key) : [], key && fb ? facebook(fb, key) : []]);
+  // Une fiche montre souvent aussi les commerces voisins : si elle déclare ses photos, une autre image n'est gardée que dans le même dossier
+  const card = new Map(pages.map((u, i) => [u, decl[i]])), own = i => !card.get(i.url) || card.get(i.url).some(u => folder(u) === folder(i.imageUrl));
+  const big = hits.filter(i => okImg(i.imageUrl) && own(i) && Math.min(i.imageWidth || 0, i.imageHeight || 0) >= 300).map(i => i.imageUrl);
   const seen = new Set();
-  return [...decl.flat(), ...big, ...posts, ...feed].filter(u => !seen.has(same(u)) && seen.add(same(u))).slice(0, MAX);
+  return [...decl.flat().filter(Boolean), ...big, ...posts, ...feed].filter(u => !seen.has(same(u)) && seen.add(same(u))).slice(0, MAX);
 }
 
 // Les liens Instagram et Facebook expirent après quelques jours (oe = date en hexadécimal) : la réponse est refaite un jour avant
