@@ -1,11 +1,11 @@
 // Novazone — photos publiques d'un commerce (fonction Vercel api/photos.js).
-// GET /api/photos?n=<nom>&c=<ville>&p=<code postal>&i=<Instagram>&f=<Facebook>&ll=<lat,lon> → {photos: ["https://…", …]}, les plus sûres d'abord.
-// Variable d'environnement Vercel : FIRECRAWL_API_KEY. Par commerce : 10 à 15 crédits (recherches, compte Instagram, page Facebook), 20 de plus pour les avis Maps si moins de ENOUGH photos.
-// Une photo n'est retenue que si sa page porte le nom ET la ville (ou, sur Maps, le nom à moins de NEAR mètres) : mieux vaut aucune photo que celle d'un autre commerce.
+// GET /api/photos?n=<nom>&c=<ville>&p=<code postal>&i=<Instagram>&f=<Facebook> → {photos: ["https://…", …]}, les plus sûres d'abord.
+// Gratuit : la recherche Firecrawl marche sans clé (nombre limité par jour). FIRECRAWL_API_KEY, facultative, ajoute les publications Instagram et Facebook ; l'offre gratuite sans carte (1 000 crédits par mois) suffit, moins de 10 crédits par commerce.
+// Une photo n'est retenue que si sa page porte le nom ET la ville : mieux vaut aucune photo que celle d'un autre commerce.
 import { grab, norm, ARTICLES, STOP } from './_site.js';
 
 const HOSTS = ['https://edoxxe27.github.io', 'https://novazone-pi.vercel.app'];
-const MAX = 24, PAGES = 4, ENOUGH = 10, NEAR = 150, TIMEOUT = 11000; // étapes à la suite : 5 × 11 s au pire, sous maxDuration
+const MAX = 24, PAGES = 4, TIMEOUT = 15000;
 const SOCIAL = /(^|\.)(instagram|facebook|tiktok|pinterest|x|twitter)\.com$/;
 // Presse et banques d'images : photos de professionnels, protégées et surveillées
 const PROTECTED = /(^|\.)(le-pays|leprogres|centrefrance|ouest-france|sudouest|ladepeche|lavoixdunord|leparisien|lefigaro|ledauphine|laprovence|nicematin|lamontagne|actu|gettyimages|shutterstock|alamy|istockphoto|dreamstime|adobe)\.(fr|com)$/;
@@ -43,11 +43,11 @@ export function declared(html, b) {
 }
 
 async function post(path, body, key) {
-  const r = await fetch('https://api.firecrawl.dev/v2/' + path, { method: 'POST', signal: AbortSignal.timeout(TIMEOUT), headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch('https://api.firecrawl.dev/v2/' + path, { method: 'POST', signal: AbortSignal.timeout(TIMEOUT), headers: { ...(key && { authorization: 'Bearer ' + key }), 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(path + ' ' + r.status);
   return r.json();
 }
-const search = async (query, sources, key) => (await post('search', { query, limit: 20, sources: sources.map(type => ({ type })), lane: 'instant', location: 'France', domainTools: false }, key)).data || {};
+const search = async (query, sources, key) => (await post('search', { query, limit: 10, sources: sources.map(type => ({ type })), lane: 'instant', location: 'France', domainTools: false, ...(!key && { excludeDomains: ['instagram.com', 'facebook.com', 'tiktok.com', 'pinterest.com'] }) }, key)).data || {};
 
 // Outil de données Firecrawl : une source en panne n'empêche pas les autres
 async function tool(provider, capability, options, key) {
@@ -69,43 +69,26 @@ const insta = async (h, key) => ((await tool('scrapecreators', 'instagram/user-p
   .flatMap(p => p.carousel_media && p.carousel_media.length ? p.carousel_media : [p]).filter(m => m.media_type === 1)
   .map(m => ((m.image_versions2 || {}).candidates || [{}])[0].url).filter(okImg);
 
-async function facebook(h, key) {
-  const out = []; let cursor;
-  for (let n = 0; n < 2; n++) { // 3 publications par appel
-    const r = await tool('scrapecreators', 'facebook/profile-posts', { url: 'https://www.facebook.com/' + h + '/', ...(cursor && { cursor }) }, key);
-    for (const p of r.posts || []) if (!(p.videoDetails && Object.keys(p.videoDetails).length)) out.push(...(p.images && p.images.length ? p.images : [p.image]));
-    if (!(cursor = r.cursor)) break;
-  }
-  return out.filter(okImg);
-}
-
-const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
-async function reviews(b, key) {
-  const r = await tool('firecrawl-maps', 'businesses/search', { query: b.name + ' ' + b.city, country: 'fr', language: 'fr', limit: 5, include_opening_hours: false, ...(b.ll && { latitude: b.ll[0], longitude: b.ll[1] }) }, key);
-  const place = (r.results || []).find(p => b.ll && p.latitude != null ? named(p.name, b) && metres(b.ll, [p.latitude, p.longitude]) < NEAR : about(p.name + ' ' + p.address, b));
-  if (!place) return [];
-  const v = await tool('firecrawl-maps', 'businesses/reviews', { feature_id: place.feature_id, count: 60, sort: 'highest' }, key);
-  return (v.reviews || []).filter(x => x.rating >= 4).flatMap(x => x.images || []).filter(okImg);
-}
+const facebook = async (h, key) => ((await tool('scrapecreators', 'facebook/profile-posts', { url: 'https://www.facebook.com/' + h + '/' }, key)).posts || [])
+  .filter(p => !(p.videoDetails && Object.keys(p.videoDetails).length)).flatMap(p => p.images && p.images.length ? p.images : [p.image]).filter(okImg);
 
 // La même photo revient en plusieurs tailles : son nom de fichier suffit à la reconnaître
 const same = u => { const f = new URL(u).pathname.split('/').pop().replace(/-\d+x\d+(?=\.)/, '').replace(/\.\w+$/, ''); return f.length >= 12 ? f : u; };
 
 export async function find(b, key) {
   const name = b.name.replace(/"/g, '');
-  const tries = await Promise.allSettled([search(`"${name}" ${b.city}`, ['images'], key), search(`${name} ${b.city} instagram facebook`, ['images', 'web'], key)]);
-  if (tries.every(t => t.status === 'rejected')) throw tries[0].reason;
+  // Avec clé : on cherche ses comptes. Sans clé, les images trouvées sur les réseaux sont illisibles : seulement les autres sites
+  const r = await search(`"${name}" ${b.city}${key ? ' instagram facebook' : ''}`, ['images', 'web'], key);
   const ours = i => i && !PROTECTED.test(host(i.url)) && about(i.title + ' ' + i.url, b);
-  const hits = tries.flatMap(t => (t.value || {}).images || []).filter(ours), links = [...hits, ...tries.flatMap(t => (t.value || {}).web || []).filter(ours)].map(i => i.url);
+  const hits = (r.images || []).filter(ours), links = [...hits, ...(r.web || []).filter(ours)].map(i => i.url);
   const social = site => links.filter(u => host(u).endsWith(site + '.com')).map(u => account(u, site)).find(Boolean);
   const ig = account(b.ig, 'instagram') || social('instagram'), fb = account(b.fb, 'facebook') || social('facebook');
   const pages = [...new Set(links)].filter(u => host(u) && !SOCIAL.test(host(u))).slice(0, PAGES);
   const [decl, posts, feed] = await Promise.all([
-    Promise.all(pages.map(async u => { const p = await grab(u); return p ? declared(p.html, b) : []; })), ig ? insta(ig, key) : [], fb ? facebook(fb, key) : []]);
+    Promise.all(pages.map(async u => { const p = await grab(u); return p ? declared(p.html, b) : []; })), key && ig ? insta(ig, key) : [], key && fb ? facebook(fb, key) : []]);
   const big = hits.filter(i => okImg(i.imageUrl) && Math.min(i.imageWidth || 0, i.imageHeight || 0) >= 300).map(i => i.imageUrl);
-  const uniq = l => { const seen = new Set(); return l.filter(u => !seen.has(same(u)) && seen.add(same(u))); };
-  const all = uniq([...decl.flat(), ...big, ...posts, ...feed]);
-  return (all.length < ENOUGH ? uniq([...all, ...await reviews(b, key)]) : all).slice(0, MAX);
+  const seen = new Set();
+  return [...decl.flat(), ...big, ...posts, ...feed].filter(u => !seen.has(same(u)) && seen.add(same(u))).slice(0, MAX);
 }
 
 // Les liens Instagram et Facebook expirent après quelques jours (oe = date en hexadécimal) : la réponse est refaite un jour avant
@@ -119,10 +102,8 @@ export async function handle(req) {
   // shortcut: ce contrôle n'arrête que les autres sites ; ajouter une vraie limite par visiteur si des crédits partent sans raison
   if (req.headers.get('sec-fetch-site') !== 'same-origin' && !HOSTS.includes(req.headers.get('origin') || '')) return out({ error: 'origin' }, 403);
   const q = new URL(req.url, 'https://x').searchParams, get = (k, n) => (q.get(k) || '').trim().slice(0, n);
-  const ll = get('ll', 40).split(',').map(Number);
-  const b = { name: get('n', 100), city: get('c', 60), postcode: get('p', 5), ig: get('i', 200), fb: get('f', 200), ll: ll.length === 2 && ll.every(Number.isFinite) ? ll : null };
+  const b = { name: get('n', 100), city: get('c', 60), postcode: get('p', 5), ig: get('i', 200), fb: get('f', 200) };
   if (!b.name || !b.city) return out({ error: 'name' }, 400);
-  if (!process.env.FIRECRAWL_API_KEY) return out({ error: 'config' }, 503);
   try {
     const photos = await find(b, process.env.FIRECRAWL_API_KEY), s = keepFor(photos);
     return out({ photos }, 200, `public, max-age=${Math.min(s, 3600)}, s-maxage=${s}, stale-while-revalidate=43200`);

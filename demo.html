@@ -596,7 +596,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   });
   const photoKey = u => VR.hashStr(new URL(u).pathname).toString(36); // les liens changent tous les quelques jours, pas le chemin
   async function prospectPhotos() {
-    const pc = (/\b\d{5}\b/.exec(data.a || '') || [''])[0], q = { n: data.n, c: data.c || '', p: pc, i: data.ig || '', f: data.fb || '', ll: ll.join(',') };
+    const pc = (/\b\d{5}\b/.exec(data.a || '') || [''])[0], q = { n: data.n, c: data.c || '', p: pc, i: data.ig || '', f: data.fb || '' };
     const r = await fetch(VR.PHOTOS_API + '?' + new URLSearchParams(q));
     if (!r.ok) return;
     const out = Array.isArray(data.hx) ? data.hx : [], urls = ((await r.json()).photos || []).filter(okUrl).filter(u => !out.includes(photoKey(u)));
