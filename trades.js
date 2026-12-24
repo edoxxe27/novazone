@@ -3,6 +3,22 @@
 (function (g) {
   'use strict';
 
+  // Une seule adresse pour le site : le navigateur range l'abonnement et les données par adresse,
+  // donc payer sur github.io puis revenir sur vercel.app faisait « perdre » l'abonnement.
+  if (g.location && g.location.hostname === 'edoxxe27.github.io') {
+    const u = new URL(g.location.href);
+    try { // emporte une formule déjà activée sur l'ancienne adresse
+      const p = JSON.parse(localStorage.getItem('vr_pro') || 'null');
+      if (p && p.until > Date.now() && p.plan) u.searchParams.set('nzpro', p.plan + '.' + p.until);
+    } catch (e) {}
+    g.location.replace('https://novazone-pi.vercel.app' + (u.pathname.replace(/^\/novazone/, '') || '/') + u.search + u.hash);
+  } else if (g.location && /[?&]nzpro=/.test(g.location.search)) {
+    const u = new URL(g.location.href), m = /^(mois|trimestre|annee)\.(\d{13})$/.exec(u.searchParams.get('nzpro') || '');
+    u.searchParams.delete('nzpro'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+    // shortcut: comme ?paye=, ne sert qu'en mode sans serveur ; avec VR.API, la clé d'accès fait foi
+    try { if (m && +m[2] > Date.now() && !localStorage.getItem('vr_pro')) localStorage.setItem('vr_pro', JSON.stringify({ plan: m[1], until: Math.min(+m[2], Date.now() + 400 * 864e5) })); } catch (e) {}
+  }
+
   // colors: [principale, accent, fond clair]
   const TRADES = {
     boulangerie: {
