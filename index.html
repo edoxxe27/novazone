@@ -728,7 +728,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=12"></script>
+<script src="trades.js?v=13"></script>
 <script>
 (function () {
 'use strict';
@@ -857,7 +857,7 @@ const SAMPLES = [
   ['Lemaire Conseil', 'comptable', 'Luxembourg'], ['Agence Pierre & Toit', 'immobilier', 'Douala'],
   ['Assurances Kerbrat', 'assurance', 'Brest']
 ];
-function demoUrl(d) { return new URL('demo.html', location.href).href + '#' + VR.encodeSite(d); }
+const demoUrl = VR.demoUrl;
 (function gallery() {
   const STYLE = ['Cinéma', 'Galerie', 'Éditorial'];
   const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -1500,6 +1500,7 @@ function siteData(it) {
   if (set.pr) d.pr = 1;
   const ph = ed.ph || it.photo;
   if (ph) d.ph = ph;
+  if (Array.isArray(ed.g) && ed.g.length) d.g = ed.g;
   if (it.lat != null && it.lon != null) d.ll = [+it.lat.toFixed(5), +it.lon.toFixed(5)];
   if (ed.x && Object.keys(ed.x).length) d.x = ed.x;
   if (Array.isArray(ed.rv) && ed.rv.length) d.rv = ed.rv;

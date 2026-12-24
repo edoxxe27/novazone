@@ -15,4 +15,18 @@ assert.equal(VR.save('vr_status', { a: 'y'.repeat(60) }), true);
 assert.deepEqual(Object.keys(s).sort(), ['vr_scan3_2', 'vr_status']);
 assert.equal(VR.save('vr_notes', 'z'.repeat(300)), false);
 assert.ok(s.getItem('vr_status'));
+// Liens de maquette : aller-retour exact, plus courts, anciens liens toujours lisibles
+const d = { i: 'n1234567890', n: 'Boulangerie « Été » 🥐', t: 'boulangerie', c: 'Roanne', a: '12 Rue Jean Jaurès, 42300', h: 'Mo-Fr 07:00-13:00,15:00-19:00; Sa 07:00-13:00; Su off', p: '+33 4 77 12 34 56', k: 'Boulangerie', s: 0, pr: 1, f: ['pmr', 'cb'], ll: [46.03512, -4.06812], g: ['https://a.fr/1.jpg'], x: { sl: 'Du pain\nde qualité' }, rv: [{ a: 'Léa', t: 'Top' }] };
+const old = Buffer.from(JSON.stringify(d)).toString('base64url');
+assert.deepEqual(VR.decodeSite('#' + VR.encodeSite(d)), d);
+assert.deepEqual(VR.decodeSite(old), d);
+assert.deepEqual(VR.decodeSite(VR.encodeSite({ n: 'A', t: 'cafe' })), { n: 'A', t: 'cafe' });
+assert.equal(VR.decodeSite('-%%%'), null);
+globalThis.location = { href: 'https://novazone-pi.vercel.app/index.html?x=1#p' };
+const { g: _g, x: _x, rv: _rv, ...simple } = d;
+assert.ok(VR.demoUrl(simple).length < 0.6 * ('https://novazone-pi.vercel.app/demo.html#' + Buffer.from(JSON.stringify(simple)).toString('base64url')).length);
+// Photos fournies : seulement pour le bon commerce, dans la bonne ville
+assert.equal(VR.shopOf({ n: 'Le Gaïa', t: 'cafe', c: 'Roanne' }).g.length, 7);
+assert.equal(VR.shopOf({ n: 'Gaïa', t: 'cafe', c: 'Lyon' }).g.length, 0);
+assert.equal(VR.shopOf({ n: 'Gaïa', t: 'coiffeur', c: 'Roanne' }).g.length, 0);
 console.log('trades tests OK');

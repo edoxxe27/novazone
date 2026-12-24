@@ -249,9 +249,42 @@
     return 'artisan';
   }
 
-  /* ---------- base64url UTF-8 ---------- */
+  /* ---------- Lien de maquette : base64url UTF-8 ---------- */
+  // Format court, reconnu à son « - » initial (l'ancien, du JSON, commence toujours par « eyJ ») : champs dans un ordre fixe, morceaux fréquents remplacés par un seul octet.
+  // Des liens sont déjà chez des clients : ne jamais réordonner ni retirer une entrée de FIELDS, DICT ou TRADES, seulement ajouter à la fin.
+  const FIELDS = ['t', 'n', 'c', 'a', 'h', 'p', 'k', 's', 'pr', 'f', 'll'];
+  const DICT = ['Mo-Fr ', 'Mo-Sa ', 'Tu-Sa ', 'Mo-Su ', 'Sa ', 'Su ', ':00-', ':30-', ':00', ':30', '; ', ' off', '+33 ', 'Rue ', 'Avenue ', 'Boulevard ', 'Place ', 'Boulangerie', 'Restaurant', 'Coiffure', ' de la ', ' de ', ' du ', ', 42', 'ment', 'eur', 'tion', 'rie'];
+  const code = i => String.fromCharCode(i + 1); // caractères de contrôle, absents des vrais textes
   function encodeSite(obj) {
-    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    const o = Object.assign({}, obj), ti = Object.keys(TRADES).indexOf(o.t);
+    if (ti >= 0) o.t = ti;
+    if (Array.isArray(o.f)) o.f = o.f.join(',');
+    if (Array.isArray(o.ll)) o.ll = o.ll.map(n => Math.round(n * 1e5).toString(36)).join(',');
+    const row = FIELDS.map(k => { const v = o[k]; delete o[k]; return v == null ? '' : String(v).replace(/[\u0000-\u001f]+/g, ' '); });
+    let txt = row.join('\u001f') + (Object.keys(o).length ? '\u001f' + JSON.stringify(o) : '');
+    txt = txt.replace(/\u001f+$/, '');
+    DICT.forEach((w, i) => { txt = txt.split(w).join(code(i)); });
+    return '-' + b64(txt);
+  }
+  /** Lien à envoyer au client : sans l'identifiant de la fiche, ni la position si des photos sont déjà choisies. */
+  function demoUrl(d) {
+    const o = Object.assign({}, d); delete o.i;
+    if (o.ph || (o.g && o.g.length)) delete o.ll;
+    return new URL('demo.html', g.location.href).href.split(/[?#]/)[0] + '#' + encodeSite(o);
+  }
+  function unpack(txt) {
+    DICT.forEach((w, i) => { txt = txt.split(code(i)).join(w); });
+    const row = txt.split('\u001f'), o = row[FIELDS.length] ? JSON.parse(row[FIELDS.length]) : {};
+    FIELDS.forEach((k, i) => { if (row[i]) o[k] = row[i]; });
+    if (/^\d+$/.test(o.t)) o.t = Object.keys(TRADES)[o.t];
+    if (o.s) o.s = +o.s;
+    if (o.pr) o.pr = 1;
+    if (o.f) o.f = o.f.split(',');
+    if (o.ll) o.ll = o.ll.split(',').map(n => parseInt(n, 36) / 1e5);
+    return o;
+  }
+  function b64(txt) {
+    const bytes = new TextEncoder().encode(txt);
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -260,12 +293,13 @@
     try {
       str = String(str || '').replace(/^#/, '').trim();
       if (!str) return null;
-      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      const bin = atob(b64);
+      const short = str[0] === '-';
+      let raw = str.slice(short ? 1 : 0).replace(/-/g, '+').replace(/_/g, '/');
+      while (raw.length % 4) raw += '=';
+      const bin = atob(raw);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const obj = JSON.parse(new TextDecoder().decode(bytes));
+      const txt = new TextDecoder().decode(bytes), obj = short ? unpack(txt) : JSON.parse(txt);
       return obj && typeof obj === 'object' ? obj : null;
     } catch (e) { return null; }
   }
@@ -558,6 +592,19 @@
     return /^https:\/\/[^\s"'<>]+\.(jpe?g|png|webp)(\?[^\s"'<>]*)?$/i.test(c) ? c : '';
   }
 
+  /* Commerces qui ont fourni leurs photos (dossier photos/, la première sert de grande image) et leurs vrais textes */
+  const SHOPS = [
+    { name: 'gaia', city: 'roanne', trades: ['cafe', 'restaurant', 'fastfood'], dir: 'gaia', files: ['planche', 'logo', 'carte', 'planches', 'cocktails', 'vins', 'boissons'],
+      x: { sl: 'Un verre, une planche, entre amis.', in: 'Au Gaïa, à Roanne, on se retrouve autour d’un cocktail, d’un verre de vin et d’une planche à partager, dans une ambiance chaleureuse.',
+        s0t: 'Planches à partager', s0d: 'Fromages, charcuteries, mixte ou bowl de légumes.', s1t: 'Cocktails', s1d: 'Paloma, Margarita, Mojito, Spritz… et quatre recettes sans alcool.', s2t: 'Vins & champagnes', s2d: 'Blancs, rouges et rosés, dont un Côte Roannaise, au verre ou à la bouteille.',
+        et: 'La carte des planches', e0a: 'Bowl de légumes', e0b: '10 €', e1a: 'Planche de fromages', e1b: '12 €', e2a: 'Planche charcuteries', e2b: '12 €', e3a: 'Planche mixte', e3b: '18 €' } }
+  ];
+  function shopOf(d) {
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/);
+    const s = SHOPS.find(x => x.trades.includes(d.t) && norm(d.n).includes(x.name) && norm(d.c).includes(x.city));
+    return s ? { g: s.files.map(f => 'https://novazone-pi.vercel.app/photos/' + s.dir + '/' + f + '.jpg'), x: s.x } : { g: [], x: {} };
+  }
+
   /* ---------- Abonnement (SaaS) ---------- */
   // Liens de paiement Stripe (Payment Links) : à coller ici une fois créés dans le tableau de bord Stripe.
   // Dans Stripe, régler la redirection après paiement sur : <site>/index.html?paye=<id de la formule>
@@ -629,6 +676,6 @@
     return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, TRADES, tradeFromTags, encodeSite, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

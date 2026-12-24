@@ -311,8 +311,9 @@ html.anim .callbar.in{transform:none}
 .V2 .hours-grid{text-align:center}.V2 .hours-grid .eyebrow{justify-content:center}
 
 /* Photos du commerce (data.g) : montrées en entier, une carte rognée serait illisible */
-.own-g .mosaic .ph,.own-g .igrid .ph{background:#fff}
-.own-g .mosaic .ph img,.own-g .igrid .ph img{object-fit:contain}
+.own-g .mosaic .ph,.own-g .igrid .ph,.own-g .svc-img{background:#fff}
+.own-g .mosaic a.ph{display:block;cursor:zoom-in}
+.own-g .mosaic .ph img,.own-g .igrid .ph img,.own-g .svc-img img{object-fit:contain}
 @media (min-width:880px){.own-g .mosaic .ph:nth-child(n+6){grid-column:span 2}}
 
 /* édition */
@@ -331,7 +332,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
 </head>
 <body>
 <div id="root"></div>
-<script src="trades.js?v=12"></script>
+<script src="trades.js?v=13"></script>
 <script>
 (function () {
   'use strict';
@@ -389,12 +390,13 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   const rot = (hh('photos') + v * 2) % pool.length;
   const stock = pool.slice(rot).concat(pool.slice(0, rot));
   // data.g : photos du commerce ; les deux premières servent aux emplacements recadrés
-  const g = (Array.isArray(data.g) ? data.g : []).filter(okUrl).slice(0, 9);
+  const shop = VR.shopOf(data);
+  const g = (Array.isArray(data.g) && data.g.length ? data.g : shop.g).filter(okUrl).slice(0, 9);
   if (g.length) document.body.classList.add('own-g');
   const S = (i, w) => g.length ? g[i % g.length] : VR.photoUrl(stock[i % stock.length], w);
   const C = (k, i, w) => g.length ? g[k % g.length] : S(i, w);
   let own = okUrl(data.ph) ? data.ph : '';
-  const img = (src, cls, opts = {}) => `<div class="ph${cls ? ' ' + cls : ''}"${opts.role ? ` data-ph="${opts.role}"` : ''}><img src="${esc(src)}" alt="${esc(opts.alt || '')}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${opts.badge ? '<span class="badge">Photo du commerce</span>' : ''}</div>`;
+  const img = (src, cls, opts = {}) => `<${opts.zoom ? `a href="${esc(src)}" target="_blank" rel="noopener" aria-label="Agrandir la photo ${opts.zoom}"` : 'div'} class="ph${cls ? ' ' + cls : ''}"${opts.role ? ` data-ph="${opts.role}"` : ''}><img src="${esc(src)}" alt="${esc(opts.alt || '')}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${opts.badge ? '<span class="badge">Photo du commerce</span>' : ''}</${opts.zoom ? 'a' : 'div'}>`;
   const heroSrc = own || S(0, 2000);
 
   /* Textes */
@@ -402,6 +404,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   const DEF = { sl: trade.slogans[v], ct: trade.cta, ab: 'Bienvenue chez ' + data.n, in: fill(trade.intro), st: trade.section, et: trade.extra.t };
   trade.services.forEach((sv, i) => { DEF['s' + i + 't'] = sv.t; DEF['s' + i + 'd'] = sv.d; });
   trade.extra.i.forEach((it, i) => { DEF['e' + i + 'a'] = it[0]; DEF['e' + i + 'b'] = it[1]; });
+  Object.assign(DEF, shop.x);
   const T = k => esc(typeof x[k] === 'string' ? x[k] : DEF[k]);
   const E = (tag, k, cls) => `<${tag} data-k="${k}"${cls ? ` class="${cls}"` : ''}>${T(k)}</${tag}>`;
 
@@ -463,7 +466,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
 
   const roman = ['I', 'II', 'III', 'IV'];
   const services = `<section class="block" id="offre" style="padding-top:0"><div class="wrap"><p class="eyebrow">Ce que nous proposons</p>${E('h2', 'st')}
-    <div class="svc">${[0, 1, 2].map(i => `<article>${v === 1 ? img(S(i + 1, 700), 'svc-img rv-img') : ''}<span class="num">${v === 2 ? '0' + (i + 1) : roman[i]}</span>${E('h3', 's' + i + 't')}${E('p', 's' + i + 'd')}</article>`).join('')}</div></div></section>`;
+    <div class="svc">${[0, 1, 2].map(i => `<article>${v === 1 ? img(C(i + 3, i + 1, 700), 'svc-img rv-img') : ''}<span class="num">${v === 2 ? '0' + (i + 1) : roman[i]}</span>${E('h3', 's' + i + 't')}${E('p', 's' + i + 'd')}</article>`).join('')}</div></div></section>`;
 
   const items = trade.extra.i.map((_, i) => i);
   const EXTRA = {
@@ -477,7 +480,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
 
   const gal = g.length ? [own, ...g].filter(Boolean) : [own, S(0, 1400), S(3, 900), S(4, 900), S(5, 1200), S(1, 900)].filter(Boolean).slice(0, 5);
   const gallery = `<section class="block" id="galerie" style="padding-top:0"><div class="wrap"><p class="eyebrow">En images</p><h2>L’atmosphère</h2>
-    <div class="mosaic">${gal.map((s, i) => img(s, 'rv-img', { badge: own && i === 0 })).join('')}</div>
+    <div class="mosaic">${gal.map((s, i) => img(s, 'rv-img', { badge: own && i === 0, zoom: g.length && i + 1 })).join('')}</div>
     <p class="credit">${g.length ? 'Photos : ' + esc(data.n) + '.' : own ? 'Première photo : le commerce. Autres photos d’illustration (Unsplash), à remplacer par les vôtres.' : 'Photos d’illustration (Unsplash), à remplacer par vos propres photos.'}</p></div></section>`;
 
   /* Avis d'exemple adaptés au métier — signalés comme tels */
@@ -666,18 +669,22 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   });
   const bar = document.createElement('div');
   bar.className = 'editbar';
-  bar.innerHTML = '<p>✏️ <b>Mode modification</b> — clique sur un texte pour le changer. Avis clients : tout en bas.</p><button class="btn" type="button" data-act="photo">Photo du commerce</button><button class="btn" type="button" data-act="link">Générer et copier le lien</button><input readonly aria-label="Nouveau lien">';
+  bar.innerHTML = '<p>✏️ <b>Mode modification</b> — clique sur un texte pour le changer. Avis clients : tout en bas.</p><button class="btn" type="button" data-act="photo">Photos du commerce</button><button class="btn" type="button" data-act="link">Générer et copier le lien</button><input readonly aria-label="Nouveau lien">';
   document.body.appendChild(bar);
   new ResizeObserver(() => { document.body.style.paddingTop = (bar.offsetHeight + 24) + 'px'; }).observe(bar);
   const out = bar.querySelector('input');
   bar.querySelector('[data-act="photo"]').addEventListener('click', () => {
-    const u = (prompt('Colle le lien (https://…) d’une photo du commerce (Google Maps, Instagram, page Facebook…) :', own || '') || '').trim();
-    if (!u) return;
-    if (!okUrl(u)) { alert('Le lien doit commencer par https://'); return; }
-    own = u; setHero(u);
+    const u = prompt('Colle les liens (https://…) des photos du commerce, séparés par un espace. La première sera la grande image. 9 au maximum.', (data.g || (own ? [own] : [])).join(' '));
+    if (u == null || !u.trim()) return;
+    const urls = u.trim().split(/\s+/);
+    if (!urls.every(okUrl)) { alert('Chaque lien doit commencer par https://'); return; }
+    if (urls.length === 1 && !g.length) { own = urls[0]; setHero(own); return; }
+    if (urls.length > 9) { alert('9 photos maximum.'); return; }
+    const nd = edited(); delete nd.ph; nd.g = urls;
+    keep(nd);
+    location.hash = VR.encodeSite(nd); location.reload(); // toute la page change de photos ; les textes modifiés sont dans le lien
   });
-  bar.querySelector('[data-act="link"]').addEventListener('click', async e => {
-    const btn = e.currentTarget;
+  function edited() {
     const val = k => { const el = document.querySelector(`[data-k="${k}"]`); return el ? el.textContent.trim() : ''; };
     const nd = Object.assign({}, data);
     delete nd.x;
@@ -689,8 +696,13 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
     const nx = {};
     Object.keys(DEF).forEach(k => { const t = val(k); if (t && t !== DEF[k]) nx[k] = t; });
     if (Object.keys(nx).length) nd.x = nx;
-    const url = new URL('demo.html', location.href).href + '#' + VR.encodeSite(nd);
-    try { if (nd.i) localStorage.setItem('vr_x_' + nd.i, JSON.stringify({ n: nd.n, a: nd.a, p: nd.p, ph: nd.ph || '', x: nd.x || {}, rv: nd.rv || [] })); } catch (err) {}
+    return nd;
+  }
+  const keep = nd => { if (nd.i) VR.save('vr_x_' + nd.i, { n: nd.n, a: nd.a, p: nd.p, ph: nd.ph || '', g: nd.g || [], x: nd.x || {}, rv: nd.rv || [] }); };
+  bar.querySelector('[data-act="link"]').addEventListener('click', async e => {
+    const btn = e.currentTarget, nd = edited();
+    keep(nd);
+    const url = VR.demoUrl(nd);
     out.style.display = 'block'; out.value = url;
     try { await navigator.clipboard.writeText(url); btn.textContent = 'Lien copié ✓'; }
     catch (err) { out.select(); btn.textContent = 'Copie le lien ci-dessous'; }
