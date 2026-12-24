@@ -235,6 +235,8 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .tabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
 .tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 .tabpanel textarea{min-height:300px;font-size:.95rem}
+.mailcfg{border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:14px;background:rgba(255,255,255,.03)}.mailcfg summary{min-height:44px;display:block;padding:11px 0;cursor:pointer;font-size:.92rem;overflow-wrap:anywhere}.mailcfg[open] summary{margin-bottom:8px}.mailcfg .btn{margin-bottom:12px}
+.btn-send{width:100%}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.92rem;cursor:pointer}
 .check input{width:22px;height:22px;min-height:0;accent-color:var(--yellow)}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:rgba(79,140,255,.2);color:#bcd3ff}
@@ -1826,30 +1828,73 @@ function renderPanel() {
   const isEmail = fTab === 'email';
   const askName = !(LS.get('vr_devis_cfg', {}).name || '').trim();
   p.innerHTML = (askName ? `<label class="field">Ton prénom et nom<small>Remplace [Ton prénom] dans les scripts et sert pour le devis</small><input id="meName" maxlength="80" autocomplete="name" placeholder="Prénom Nom"></label>` : '') +
-    (isEmail ? `<label class="check"><input type="checkbox" id="optStop" checked> Ajouter la mention de désinscription « STOP »</label>` : '') +
+    (isEmail ? mailSetup() + `<label class="field">À<small>Adresse du commerce, modifiable si besoin</small><input id="mTo" type="email" maxlength="120" autocomplete="off" placeholder="contact@commerce.fr" value="${esc(fItem.email || '')}"></label>` +
+      `<label class="check"><input type="checkbox" id="optStop" checked> Ajouter la mention de désinscription « STOP »</label>` : '') +
     `<label class="sr" for="scriptTxt">Script</label><textarea id="scriptTxt" readonly></textarea>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-main" id="copyScript" type="button">📋 Copier le texte</button>
-      ${isEmail && fItem.email ? `<a class="btn btn-ghost" id="mailto">✉️ Ouvrir ma messagerie</a>` : ''}
+      ${isEmail ? `<button class="btn btn-ghost" id="mEdit" type="button" aria-pressed="false">✏️ Modifier le mail</button>
+      <button class="btn btn-main btn-send" id="mSend" type="button">✉️ Envoyer le mail</button>` : ''}
       ${fTab === 'phone' && fItem.phone ? `<a class="btn btn-ghost" href="${esc(smsHref(fItem))}">💬 Envoyer le lien par SMS</a>` : ''}
       ${fTab === 'insta' ? [[fItem.ig, 'instagram.com', '📷 Ouvrir son Instagram'], [fItem.fb, 'facebook.com', '👍 Ouvrir son Facebook']].filter(x => x[0])
         .map(([v, host, label]) => `<a class="btn btn-ghost" href="${esc(socialUrl(v, host))}" target="_blank" rel="noopener">${label}</a>`).join('') : ''}
     </div>`;
   const ta = $('#scriptTxt');
-  const refresh = () => {
-    const txt = scripts(fItem)[fTab];
-    ta.value = txt;
-    const m = $('#mailto');
-    if (m) {
-      const lines = txt.split('\n');
-      const subject = lines[0].replace(/^Objet : /, '');
-      m.href = 'mailto:' + encodeURIComponent(fItem.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.slice(2).join('\n'));
-    }
-  };
+  let edited = false; // une fois le texte retouché à la main, on ne l'écrase plus
+  const refresh = () => { if (!edited) ta.value = scripts(fItem)[fTab]; };
+  if (isEmail) {
+    ta.addEventListener('input', () => { edited = true; });
+    bindMailSetup(refresh);
+    $('#mEdit').addEventListener('click', e => {
+      const on = ta.readOnly; ta.readOnly = !on; e.currentTarget.setAttribute('aria-pressed', String(on));
+      e.currentTarget.textContent = on ? '✔️ Terminer la modification' : '✏️ Modifier le mail';
+      if (on) ta.focus();
+    });
+    $('#mSend').addEventListener('click', () => {
+      const to = $('#mTo').value.trim();
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(to)) { toast('Ajoute l’adresse e-mail du commerce'); $('#mTo').focus(); return; }
+      const cfg = LS.get('vr_mail', {});
+      if (!cfg.from) { toast('Enregistre d’abord ton e-mail pro'); $('#mFrom').focus(); return; }
+      const lines = ta.value.split('\n');
+      const hasSubj = /^Objet\s*:/.test(lines[0]);
+      const url = mailUrl(cfg, to, hasSubj ? lines[0].replace(/^Objet\s*:\s*/, '') : 'Une maquette de site pour ' + fItem.name, (hasSubj ? lines.slice(1) : lines).join('\n').replace(/^\n+/, ''));
+      if (cfg.via === 'app') location.href = url; else window.open(url, '_blank', 'noopener');
+      if ((statusMap[fItem.id] || 'todo') === 'todo') setStatusFor(fItem.id, 'contacted');
+      toast('Ta messagerie s’ouvre avec le mail prêt : il ne reste qu’à appuyer sur Envoyer');
+    });
+  }
   if (askName) $('#meName').addEventListener('input', e => { LS.set('vr_devis_cfg', Object.assign(LS.get('vr_devis_cfg', {}), { name: e.target.value.trim() })); refresh(); });
   if (isEmail) { const cb = $('#optStop'); cb.checked = LS.get('vr_stop', true); cb.addEventListener('change', () => { LS.set('vr_stop', cb.checked); refresh(); }); }
   refresh();
   $('#copyScript').addEventListener('click', async () => toast(await copyText(ta.value) ? 'Texte copié ✓' : 'Copie impossible'));
+}
+
+/* ---------- E-mail pro ---------- */
+const MAIL_VIA = { gmail: 'Gmail / Google Workspace', outlook: 'Outlook / Microsoft 365', app: 'Autre (appli mail de l’appareil)' };
+function mailSetup() {
+  const c = LS.get('vr_mail', {});
+  const opts = Object.entries(MAIL_VIA).map(([k, v]) => `<option value="${k}"${(c.via || 'gmail') === k ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  return `<details class="mailcfg"${c.from ? '' : ' open'}><summary>📮 Mon e-mail pro : <b id="mFromLbl">${c.from ? esc(c.from) : 'à connecter'}</b></summary>
+    <label class="field">Ton e-mail professionnel<small>Les mails partent de cette adresse, depuis ta messagerie</small><input id="mFrom" type="email" maxlength="120" autocomplete="email" placeholder="toi@tonentreprise.fr" value="${esc(c.from || '')}"></label>
+    <label class="field">Ta messagerie<select id="mVia">${opts}</select></label>
+    <button class="btn btn-ghost" id="mSave" type="button">💾 Enregistrer mon e-mail</button></details>`;
+}
+function bindMailSetup(done) {
+  $('#mSave').addEventListener('click', () => {
+    const from = $('#mFrom').value.trim();
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(from)) { toast('Cette adresse e-mail ne semble pas valide'); $('#mFrom').focus(); return; }
+    LS.set('vr_mail', { from, via: MAIL_VIA[$('#mVia').value] ? $('#mVia').value : 'gmail' });
+    $('#mFromLbl').textContent = from; $('.mailcfg').open = false;
+    toast('E-mail pro enregistré ✓'); done();
+  });
+}
+// Ouvre la fenêtre « Nouveau message » de la messagerie choisie, déjà remplie
+// shortcut: le mail part depuis la messagerie de l'utilisateur (1 appui sur Envoyer) ; l'envoi 100 % automatique demanderait la validation Google/Microsoft d'un accès OAuth
+function mailUrl(c, to, subject, body) {
+  const q = (o) => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+  if (c.via === 'gmail') return 'https://mail.google.com/mail/?' + q({ view: 'cm', fs: 1, authuser: c.from, to, su: subject, body });
+  if (c.via === 'outlook') return 'https://outlook.office.com/mail/deeplink/compose?' + q({ to, subject, body });
+  return 'mailto:' + encodeURIComponent(to) + '?' + q({ subject, body });
 }
 
 /* ---------- Devis ---------- */
