@@ -662,7 +662,7 @@
   // Vérification des sites trouvés (api/sitecheck.js) : ouvre la page et contrôle qu'elle parle bien du commerce.
   const SITECHECK = 'https://novazone-pi.vercel.app/api/sitecheck';
   // Identifiant client Google (public) pour « Se connecter avec Google ». Vide = bouton caché.
-  const GOOGLE_ID = '';
+  const GOOGLE_ID = '61112394781-ubnh7ve4866o46486665c8k4v0f8il0b.apps.googleusercontent.com';
   // Photos publiques du commerce (api/photos.js), demandées par la maquette elle-même : le lien reste court.
   const PHOTOS_API = 'https://novazone-pi.vercel.app/api/photos';
   // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.
