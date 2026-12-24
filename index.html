@@ -174,6 +174,7 @@ select{cursor:pointer}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);cursor:pointer;min-height:44px;font-family:var(--fb)}
 .chance{display:flex;flex-wrap:wrap;gap:6px;width:100%;padding-bottom:8px;margin-bottom:2px;border-bottom:1px solid var(--line)}.chance-h{width:100%;margin:0;font:700 .72rem var(--fb);letter-spacing:.08em;text-transform:uppercase;color:#ffe28a}
 .pill-star{border-color:rgba(255,210,63,.45)}.pill-star[aria-pressed=true]{background:rgba(255,210,63,.2);border-color:#ffd23f}
+.pill[data-pk=mail][aria-pressed=true]{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.7)}
 .pill-due{border-color:rgba(255,210,63,.55);color:#ffe28a}.pill-due[aria-pressed=true]{background:rgba(255,210,63,.18)}
 .pitem .due{color:#ffe28a}
 .pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -1346,7 +1347,7 @@ function filtered() {
   const q = filters.q.trim().toLowerCase();
   const k = filters.cat === 'need' ? 'need' : filters.cat === 'chance' ? 'chance' : '';
   const list = allItems().filter(it =>
-    (k ? chanceOf(it)[k === 'need' ? 'isNeed' : 'isChance'] : filters.cat === 'all' || catOf(it) === filters.cat || (filters.cat === 'phone' && it.phone && catOf(it) !== 'probable')) &&
+    (k ? chanceOf(it)[k === 'need' ? 'isNeed' : 'isChance'] : filters.cat === 'all' || catOf(it) === filters.cat || (filters.cat === 'phone' && it.phone && catOf(it) !== 'probable') || (filters.cat === 'mail' && mailOf(it) && catOf(it) !== 'probable')) &&
     (!filters.trade || it.trade === filters.trade) &&
     (!filters.status || (statusMap[it.id] || 'todo') === filters.status) &&
     (!filters.due || isDue(it)) &&
@@ -1370,7 +1371,7 @@ function animateCount(n) {
 let lastCount = -1;
 function renderCounts() {
   const items = allItems();
-  const n = { none: 0, social: 0, probable: 0, phone: 0 };
+  const n = { none: 0, social: 0, probable: 0, phone: 0, mail: 0 };
   const byTrade = {};
   let due = 0, nNeed = 0, nChance = 0;
   items.forEach(i => {
@@ -1378,6 +1379,7 @@ function renderCounts() {
     const c = catOf(i); n[c]++;
     if (isDue(i) && !isLocked(i)) due++;
     if (i.phone && c !== 'probable') n.phone++;
+    if (c !== 'probable' && mailOf(i)) n.mail++;
     if (c === 'none') byTrade[i.trade] = (byTrade[i.trade] || 0) + 1;
   });
   if (n.none !== lastCount) {
@@ -1393,6 +1395,7 @@ function renderCounts() {
     (due ? `<button class="pill pill-due" type="button" data-due aria-pressed="${filters.due}">🔔 ${due} à relancer</button>` : '') +
     `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${n.social} avec réseaux sociaux seulement</button>` +
     `<button class="pill" type="button" data-pf="phone">📞 ${n.phone} avec numéro de téléphone</button>` +
+    `<button class="pill" type="button" data-pk="mail" aria-pressed="${filters.cat === 'mail'}">✉️ ${n.mail} avec e-mail</button>` +
     `<button class="pill" type="button" data-pf="probable"><i class="dot-g"></i>${n.probable} site probable, écartés</button>` +
     top.map(([k, v]) => `<button class="pill" type="button" data-pt="${esc(k)}">${esc(TR[k].icon)} ${v} ${esc(TR[k].label.toLowerCase())}</button>`).join('');
 }
@@ -1871,7 +1874,7 @@ function renderPanel() {
     });
     $('#mTo').addEventListener('change', e => {
       const v = e.target.value.trim();
-      if (/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v)) { const m = LS.get('vr_mails', {}); m[fItem.id] = v; LS.set('vr_mails', m); }
+      if (/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v)) { const m = LS.get('vr_mails', {}); m[fItem.id] = v; LS.set('vr_mails', m); if (current) renderCounts(); }
     });
     $('#mSend').addEventListener('click', () => {
       const to = $('#mTo').value.trim();
