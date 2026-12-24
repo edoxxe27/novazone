@@ -235,6 +235,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .tabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
 .tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 .tabpanel textarea{min-height:300px;font-size:.95rem}
+.mfind{margin-top:-6px;margin-bottom:12px}
 .mailhome{max-width:520px;margin-top:22px}.mailhome .btn{width:100%}
 .mailcfg{border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:14px;background:rgba(255,255,255,.03)}.mailcfg summary{min-height:44px;display:block;padding:11px 0;cursor:pointer;font-size:.92rem;overflow-wrap:anywhere}.mailcfg[open] summary{margin-bottom:8px}.mailcfg .btn{margin-bottom:12px}
 .btn-send{width:100%}
@@ -1685,7 +1686,7 @@ function scripts(it) {
   const tl = t.label.toLowerCase();
   const price = fmtEur(+$('#rPrice').value);
   const stop = ($('#optStop') ? $('#optStop').checked : true);
-  const me = (LS.get('vr_devis_cfg', {}).name || '').trim();
+  const me = myName();
   const fill = s => me ? s.replace(/\[Ton prénom Nom\]/g, me).replace(/\[Ton prénom\]/g, me.split(/\s+/)[0]) : s;
   const out = {
     shop:
@@ -1842,9 +1843,11 @@ function renderPanel() {
     return;
   }
   const isEmail = fTab === 'email';
-  const askName = !(LS.get('vr_devis_cfg', {}).name || '').trim();
+  const askName = !myName();
   p.innerHTML = (askName ? `<label class="field">Ton prénom et nom<small>Remplace [Ton prénom] dans les scripts et sert pour le devis</small><input id="meName" maxlength="80" autocomplete="name" placeholder="Prénom Nom"></label>` : '') +
-    (isEmail ? mailSetup() + `<label class="field">À<small>Adresse du commerce, modifiable si besoin</small><input id="mTo" type="email" maxlength="120" autocomplete="off" placeholder="contact@commerce.fr" value="${esc(fItem.email || '')}"></label>` +
+    (isEmail ? mailSetup() + `<label class="field">À<small>Adresse du commerce, modifiable si besoin</small><input id="mTo" type="email" maxlength="120" autocomplete="off" placeholder="contact@commerce.fr" value="${esc(mailOf(fItem))}"></label>` +
+      (mailOf(fItem) ? '' : `<p class="fine mfind">Ce commerce n’a pas d’e-mail public dans les données de la carte. Il est souvent sur sa page Google, Facebook ou Instagram :</p>
+      <div class="row mfind"><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${esc('https://www.google.com/search?q=' + encodeURIComponent('"' + fItem.name + '" ' + (fItem.city || '') + ' e-mail contact'))}">🔎 Chercher son e-mail</a>${[[fItem.fb, 'facebook.com', '👍 Son Facebook'], [fItem.ig, 'instagram.com', '📷 Son Instagram']].filter(x => x[0]).map(([v, host, l]) => `<a class="btn btn-ghost btn-sm" href="${esc(socialUrl(v, host))}" target="_blank" rel="noopener">${l}</a>`).join('')}</div>`) +
       `<label class="check"><input type="checkbox" id="optStop" checked> Ajouter la mention de désinscription « STOP »</label>` : '') +
     `<label class="sr" for="scriptTxt">Script</label><textarea id="scriptTxt" readonly></textarea>
     <div class="row" style="margin-top:10px">
@@ -1866,6 +1869,10 @@ function renderPanel() {
       e.currentTarget.textContent = on ? '✔️ Terminer la modification' : '✏️ Modifier le mail';
       if (on) ta.focus();
     });
+    $('#mTo').addEventListener('change', e => {
+      const v = e.target.value.trim();
+      if (/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v)) { const m = LS.get('vr_mails', {}); m[fItem.id] = v; LS.set('vr_mails', m); }
+    });
     $('#mSend').addEventListener('click', () => {
       const to = $('#mTo').value.trim();
       if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(to)) { toast('Ajoute l’adresse e-mail du commerce'); $('#mTo').focus(); return; }
@@ -1885,6 +1892,13 @@ function renderPanel() {
   $('#copyScript').addEventListener('click', async () => toast(await copyText(ta.value) ? 'Texte copié ✓' : 'Copie impossible'));
 }
 
+// E-mail du commerce : celui de la carte, sinon celui que tu as trouvé et tapé pour lui
+function mailOf(it) { const m = LS.get('vr_mails', {})[it.id]; return it.email || (typeof m === 'string' ? m : ''); }
+// Ton nom dans les scripts : celui du devis, sinon le prénom donné au début (questionnaire)
+function myName() {
+  const plan = LS.get('vr_plan', null);
+  return String(LS.get('vr_devis_cfg', {}).name || (plan && plan.prenom) || '').trim();
+}
 /* ---------- E-mail pro ---------- */
 const MAIL_VIA = { gmail: 'Gmail / Google Workspace', outlook: 'Outlook / Microsoft 365', app: 'Autre (appli mail de l’appareil)' };
 function mailSetup() {
