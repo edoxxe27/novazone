@@ -17,6 +17,7 @@ assert.deepEqual(declared(page + '<script type="application/ld+json">{cassé</sc
 assert.deepEqual(['@gaia_roanne', 'https://www.instagram.com/gaia_roanne/?hl=fr', 'https://www.instagram.com/p/C-0g/', 'https://www.instagram.com/explore', 'https://evil.com/x', ''].map(v => account(v, 'instagram')), ['gaia_roanne', 'gaia_roanne', '', '', '', '']);
 assert.equal(account('https://fr-fr.facebook.com/lamaisondesfillesroanne', 'facebook'), 'lamaisondesfillesroanne');
 assert.equal(declared('<html>', g), null);
+assert.deepEqual(declared(ld({ name: 'Gaïa', address: 'Roanne', image: ['https://k.fr/images/vitrine/hero-home-artisan.jpg'] }), g), [], 'image générique');
 const I = (title, url, imageUrl, w = 800, h = 600) => ({ title, url, imageUrl, imageWidth: w, imageHeight: h });
 const IG = n => `https://s.cdninstagram.com/v/photo_numero_${n}.jpg?oe=6B325795`, c = u => ({ image_versions2: { candidates: [{ url: u }] } });
 let calls = [], down = false, key = 'Bearer k';

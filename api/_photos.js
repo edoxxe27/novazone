@@ -10,7 +10,7 @@ const SOCIAL = /(^|\.)(instagram|facebook|tiktok|pinterest|x|twitter)\.com$/;
 // Presse et banques d'images : photos de professionnels, protégées et surveillées
 const PROTECTED = /(^|\.)(le-pays|leprogres|centrefrance|ouest-france|sudouest|ladepeche|lavoixdunord|leparisien|lefigaro|ledauphine|laprovence|nicematin|lamontagne|actu|gettyimages|shutterstock|alamy|istockphoto|dreamstime|adobe)\.(fr|com)$/;
 // lookaside : adresses réservées aux moteurs de recherche, elles ne renvoient pas d'image à un visiteur
-const JUNK = /^https:\/\/(lookaside|pano)\.|placeholder|\/icons?[/_-]|t_d_search|profile_pic|avatar|favicon|sprite|\/map[./_-]|marker|staticmap|pictheme|\.svg(\?|$)|\.gif(\?|$)/i;
+const JUNK = /^https:\/\/(lookaside|pano)\.|placeholder|\/icons?[/_-]|t_d_search|hero-home|no-?(image|photo)|default[-_.]|generi(c|que)|profile_pic|avatar|favicon|sprite|\/map[./_-]|marker|staticmap|pictheme|\.svg(\?|$)|\.gif(\?|$)/i;
 
 const host = u => { try { return new URL(u).hostname; } catch (e) { return ''; } };
 const okImg = u => typeof u === 'string' && u.length < 1000 && /^https:\/\/[^\s"'<>]+$/.test(u) && !JUNK.test(u) && !PROTECTED.test(host(u));
