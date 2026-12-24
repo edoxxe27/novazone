@@ -68,7 +68,7 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
   <main id="main"></main>
   <p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton plan est enregistré sur cet appareil. Aucun revenu n'est garanti : ton plan est une estimation, et le montant « encaissé » vient des commerces que tu as passés en « Signé » sur la carte.</p>
 </div>
-<script src="trades.js?v=16"></script>
+<script src="trades.js?v=17"></script>
 <script>
 (function () {
 'use strict';
@@ -107,7 +107,8 @@ function subCard() {
     <p class="fine">Pour résilier, utilise ce bouton ou le lien « Gérer l’abonnement » des e-mails de Stripe. La résiliation prend effet à la fin de la période déjà payée.</p>
     ${VR.API ? (pro && localStorage.getItem('vr_key') ? `<label class="fine" for="kOut" style="display:block;margin-top:14px">Ta clé d’accès : garde-la, elle débloque ton abonnement sur un autre appareil.</label>
     <div class="row"><input id="kOut" class="key" readonly value="${esc(localStorage.getItem('vr_key'))}"><button class="btn btn-ghost btn-sm" type="button" id="kCopy">Copier</button></div>`
-    : `<form id="kForm" style="margin-top:14px"><label class="fine" for="kIn">Déjà abonné sur un autre appareil ? Colle ta clé d’accès :</label>
+    : (VR.GOOGLE_ID ? `<div class="gsign"><p class="fine" style="margin:14px 0 8px">Déjà abonné ? Connecte-toi avec le compte Google de l’adresse utilisée pour payer : ton abonnement te suit sur tous tes appareils.</p><div id="gBtn"></div><p class="fine" id="gMsg" role="status"></p></div>` : '') +
+    `<form id="kForm" style="margin-top:14px"><label class="fine" for="kIn">Déjà abonné sur un autre appareil ? Colle ta clé d’accès :</label>
     <div class="row"><input id="kIn" class="key" required autocomplete="off" spellcheck="false" placeholder="cus_…"><button class="btn btn-main btn-sm" type="submit">Activer</button></div><p class="fine" id="kMsg" role="status"></p></form>`) : ''}
   </section>`;
 }
@@ -279,6 +280,27 @@ document.addEventListener('submit', e => {
   const x = $('#jIn').value.trim(); if (!x) return;
   const a = LS.get('vr_journal', []); a.unshift({ t: Date.now(), x }); LS.set('vr_journal', a.slice(0, 200)); render();
 });
+// « Se connecter avec Google » : le script Google n'est chargé que si le bouton est affiché
+let gsiLoad = null;
+function mountGoogle() {
+  const box = document.getElementById('gBtn');
+  if (!box) return;
+  gsiLoad = gsiLoad || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+  gsiLoad.then(() => {
+    google.accounts.id.initialize({ client_id: VR.GOOGLE_ID, callback: onGoogle, ux_mode: 'popup' });
+    google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'fr', width: Math.min(320, box.clientWidth || 320) });
+  }, () => { document.getElementById('gMsg').textContent = 'Connexion Google indisponible pour le moment. Utilise ta clé d’accès.'; });
+}
+function onGoogle(resp) {
+  const msg = document.getElementById('gMsg'); if (msg) msg.textContent = 'Vérification…';
+  VR.googleAccess(resp.credential).then(r => {
+    if (r.ok && r.d.active) { render(); return; }
+    const m = document.getElementById('gMsg'); if (!m) return;
+    m.textContent = r.ok ? `Aucun abonnement actif trouvé pour ${r.d.email || 'ce compte'}. Connecte-toi avec l’adresse utilisée pour payer, ou colle ta clé d’accès.` : 'Connexion impossible, réessaie.';
+  }).catch(() => { const m = document.getElementById('gMsg'); if (m) m.textContent = 'Connexion impossible, réessaie.'; });
+}
+const render0 = render;
+render = function () { render0(); mountGoogle(); };
 render();
 VR.checkAccess().then(r => { if (r) render(); }).catch(() => {});
 })();

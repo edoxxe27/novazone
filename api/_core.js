@@ -4,6 +4,8 @@
 // sans lui, les clés d'accès sont signées avec STRIPE_KEY et changer cette clé Stripe les invalide.
 // POST /api/claim  {session_id}  → après paiement : vérifie la session Stripe, renvoie la clé d'accès
 // POST /api/status {key}       → à chaque visite : renvoie l'état réel de l'abonnement
+// POST /api/google {credential} → connexion Google : retrouve l'abonnement payé avec la même adresse e-mail
+//   (variable GOOGLE_CLIENT_ID, et la clé Stripe doit aussi pouvoir lire les Customers)
 
 const ORIGINS = ['https://edoxxe27.github.io', 'https://novazone-pi.vercel.app'];
 const PRICES = { // prix Stripe → formule du site
@@ -77,6 +79,27 @@ export async function handle(req, env, route) {
       const cus = await readKey(body.key, secret);
       if (!cus) return out({ error: 'key' }, 401);
       return out(await subStatus(env, cus));
+    }
+    if (route === 'google') {
+      if (!env.GOOGLE_CLIENT_ID) return out({ error: 'config' }, 500);
+      const t = String(body.credential || '');
+      if (t.length > 4096 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(t)) return out({ error: 'token' }, 400);
+      // Google vérifie lui-même la signature du jeton ; on contrôle ensuite à qui il est destiné
+      const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(t));
+      const g = await r.json().catch(() => ({}));
+      const ok = r.ok && g.aud === env.GOOGLE_CLIENT_ID && ['accounts.google.com', 'https://accounts.google.com'].includes(g.iss)
+        && String(g.email_verified) === 'true' && +g.exp * 1000 > Date.now() && typeof g.email === 'string';
+      if (!ok) return out({ error: 'token' }, 401);
+      const email = g.email.toLowerCase();
+      // shortcut: Stripe compare les e-mails à la lettre près ; un client qui a payé avec des majuscules n'est pas retrouvé
+      const list = await stripe(env, 'customers?limit=20&email=' + encodeURIComponent(email));
+      let best = null;
+      for (const c of list.data || []) {
+        const st = await subStatus(env, c.id);
+        if (st.active && (!best || st.until > best.st.until)) best = { cus: c.id, st };
+      }
+      if (!best) return out({ active: false, email });
+      return out({ key: await makeKey(best.cus, secret), email, ...best.st });
     }
     return out({ error: 'route' }, 404);
   } catch (e) {

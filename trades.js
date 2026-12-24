@@ -661,6 +661,8 @@
   const API = 'https://novazone-pi.vercel.app/api';
   // Vérification des sites trouvés (api/sitecheck.js) : ouvre la page et contrôle qu'elle parle bien du commerce.
   const SITECHECK = 'https://novazone-pi.vercel.app/api/sitecheck';
+  // Identifiant client Google (public) pour « Se connecter avec Google ». Vide = bouton caché.
+  const GOOGLE_ID = '';
   // Photos publiques du commerce (api/photos.js), demandées par la maquette elle-même : le lien reste court.
   const PHOTOS_API = 'https://novazone-pi.vercel.app/api/photos';
   // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.
@@ -685,6 +687,13 @@
     if (r.ok && r.d.key) { localStorage.setItem('vr_key', r.d.key); saveAccess(r.d); }
     return r;
   }
+  // Connexion Google : le serveur retrouve l'abonnement payé avec la même adresse e-mail.
+  async function googleAccess(credential) {
+    const r = await apiCall('/google', { credential });
+    if (r.ok && r.d.key) { localStorage.setItem('vr_key', r.d.key); saveAccess(r.d); }
+    if (r.ok && r.d.email) localStorage.setItem('vr_gmail', r.d.email);
+    return r;
+  }
   // Revérifie l'abonnement auprès de Stripe (clé enregistrée, ou clé tapée sur un nouvel appareil).
   async function checkAccess(typedKey) {
     const key = (typedKey || localStorage.getItem('vr_key') || '').trim();
@@ -695,6 +704,6 @@
     return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, googleAccess, GOOGLE_ID, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);
