@@ -235,6 +235,7 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .tabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
 .tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 .tabpanel textarea{min-height:300px;font-size:.95rem}
+.mailhome{max-width:520px;margin-top:22px}.mailhome .btn{width:100%}
 .mailcfg{border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:14px;background:rgba(255,255,255,.03)}.mailcfg summary{min-height:44px;display:block;padding:11px 0;cursor:pointer;font-size:.92rem;overflow-wrap:anywhere}.mailcfg[open] summary{margin-bottom:8px}.mailcfg .btn{margin-bottom:12px}
 .btn-send{width:100%}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.92rem;cursor:pointer}
@@ -440,9 +441,9 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div id="home" class="layer">
   <header class="nav"><div class="wrap">
     <a class="logo" href="#top" aria-label="Novazone, accueil"><img class="logo-mk" src="logo.svg" alt="" width="34" height="34"><span>Nova<span class="logo-z">zone</span></span></a>
-    <details class="nav-menu"><summary aria-label="Menu">☰</summary><nav aria-label="Sections (mobile)"><a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="#tarifs" class="js-pay">Tarifs</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a></nav></details>
+    <details class="nav-menu"><summary aria-label="Menu">☰</summary><nav aria-label="Sections (mobile)"><a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="#tarifs" class="js-pay">Tarifs</a><a href="#email">E-mail pro</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a></nav></details>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="#tarifs" class="js-pay">Tarifs</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a>
+      <a href="#exemples">Exemples</a><a href="#comment">Comment ça marche</a><a href="#faq">FAQ</a><a href="#tarifs" class="js-pay">Tarifs</a><a href="#email">E-mail pro</a><a href="plan.html">Mon plan</a><a href="profil.html">Profil</a>
     </nav>
     <button class="btn btn-ghost btn-sm js-scan" type="button">Scanner</button>
   </div></header>
@@ -534,6 +535,20 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
           <details><summary>Est-ce que je m’engage ?</summary><div class="a">
             <p>Non, aucun engagement au-delà de la période que tu choisis. L’abonnement se renouvelle automatiquement pour la même durée et au même prix, jusqu’à ce que tu le résilies. Détails dans les <a href="legal.html#cgv">CGV</a>.</p></div></details>
         </div>
+      </div>
+    </section>
+
+    <section class="s" id="email" style="background:rgba(5,11,31,.45)">
+      <div class="wrap">
+        <p class="kick">E-mail pro</p>
+        <h2>Connecte ton e-mail professionnel</h2>
+        <p class="lead">Enregistre-le une fois : dans chaque fiche, le bouton « ✉️ Envoyer le mail » ouvre ta messagerie avec le mail déjà prêt pour le commerce. Il ne te reste qu’à appuyer sur Envoyer.</p>
+        <form class="mailhome" id="hMail" novalidate>
+          <label class="field">Ton e-mail professionnel<input id="hFrom" type="email" maxlength="120" autocomplete="email" placeholder="toi@tonentreprise.fr"></label>
+          <label class="field">Ta messagerie<select id="hVia"></select></label>
+          <button class="btn btn-main" type="submit">💾 Enregistrer mon e-mail</button>
+          <p class="fine" id="hMailMsg" role="status"></p>
+        </form>
       </div>
     </section>
 
@@ -1888,6 +1903,19 @@ function bindMailSetup(done) {
     toast('E-mail pro enregistré ✓'); done();
   });
 }
+(() => {
+  const c = LS.get('vr_mail', {}), msg = $('#hMailMsg');
+  $('#hVia').innerHTML = Object.entries(MAIL_VIA).map(([k, v]) => `<option value="${k}"${(c.via || 'gmail') === k ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  $('#hFrom').value = c.from || '';
+  if (c.from) msg.textContent = 'Connecté : ' + c.from;
+  $('#hMail').addEventListener('submit', e => {
+    e.preventDefault();
+    const from = $('#hFrom').value.trim();
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(from)) { msg.textContent = 'Cette adresse e-mail ne semble pas valide.'; $('#hFrom').focus(); return; }
+    LS.set('vr_mail', { from, via: MAIL_VIA[$('#hVia').value] ? $('#hVia').value : 'gmail' });
+    msg.textContent = 'Connecté : ' + from; toast('E-mail pro enregistré ✓');
+  });
+})();
 // Ouvre la fenêtre « Nouveau message » de la messagerie choisie, déjà remplie
 // shortcut: le mail part depuis la messagerie de l'utilisateur (1 appui sur Envoyer) ; l'envoi 100 % automatique demanderait la validation Google/Microsoft d'un accès OAuth
 function mailUrl(c, to, subject, body) {
