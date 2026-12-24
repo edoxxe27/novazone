@@ -34,8 +34,9 @@ Données © contributeurs OpenStreetMap (ODbL). Imagerie satellite © Esri.
 Tant que `API` est vide dans `trades.js`, le site garde l'ancien mode (`?paye=` débloque sans vérifier).
 
 1. Vercel → importer le dépôt GitHub `novazone` (preset « Other », sans commande de build), déployer.
-2. Variables d'environnement Vercel : `STRIPE_KEY` (clé restreinte Stripe en lecture : Checkout Sessions, Subscriptions, Products) et, facultatif, `SIGNING_SECRET` (chaîne aléatoire d'au moins 40 caractères ; sans lui, les clés d'accès sont signées avec `STRIPE_KEY`), puis redéployer.
-3. Redirection des 3 liens de paiement : `…/index.html?paye=<formule>&session_id={CHECKOUT_SESSION_ID}`.
-4. Mettre `https://<projet>.vercel.app/api` dans `API` (`trades.js`).
+2. Photos des prospects (`api/photos.js`) : variable d'environnement Vercel `FIRECRAWL_API_KEY`, 10 à 35 crédits par commerce, réponse gardée quelques jours. Sans elle, les maquettes gardent les images d'illustration.
+3. Variables d'environnement Vercel : `STRIPE_KEY` (clé restreinte Stripe en lecture : Checkout Sessions, Subscriptions, Products) et, facultatif, `SIGNING_SECRET` (chaîne aléatoire d'au moins 40 caractères ; sans lui, les clés d'accès sont signées avec `STRIPE_KEY`), puis redéployer.
+4. Redirection des 3 liens de paiement : `…/index.html?paye=<formule>&session_id={CHECKOUT_SESSION_ID}`.
+5. Mettre `https://<projet>.vercel.app/api` dans `API` (`trades.js`).
 
 Après paiement, le site échange la session Stripe contre une clé d'accès (valable 48 h après l'achat), affichée dans « Mon plan ». À chaque visite, il revérifie l'abonnement. Tests : `for t in api/*.test.mjs; do node $t; done`.

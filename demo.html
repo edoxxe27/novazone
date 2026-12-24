@@ -316,6 +316,11 @@ html.anim .callbar.in{transform:none}
 .own-g .mosaic .ph img,.own-g .igrid .ph img,.own-g .svc-img img{object-fit:contain}
 @media (min-width:880px){.own-g .mosaic .ph:nth-child(n+6){grid-column:span 2}}
 
+.found-g .mosaic a.ph{display:block;position:relative;cursor:zoom-in}
+.found-g .mosaic a.del-ph{cursor:pointer}
+.del-ph::after{content:'✕ Retirer';position:absolute;top:10px;right:10px;padding:6px 12px;border-radius:99px;background:#111;color:#fff;font:600 13px/1.2 system-ui,sans-serif}
+@media (min-width:880px){.found-g .mosaic{grid-auto-flow:dense}}
+
 /* édition */
 body.editing [data-k]{outline:2px dashed #facc15;outline-offset:3px;cursor:text}
 body.editing [data-k]:focus{outline-style:solid}
@@ -332,7 +337,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
 </head>
 <body>
 <div id="root"></div>
-<script src="trades.js?v=13"></script>
+<script src="trades.js?v=14"></script>
 <script>
 (function () {
   'use strict';
@@ -396,7 +401,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   const S = (i, w) => g.length ? g[i % g.length] : VR.photoUrl(stock[i % stock.length], w);
   const C = (k, i, w) => g.length ? g[k % g.length] : S(i, w);
   let own = okUrl(data.ph) ? data.ph : '';
-  const img = (src, cls, opts = {}) => `<${opts.zoom ? `a href="${esc(src)}" target="_blank" rel="noopener" aria-label="Agrandir la photo ${opts.zoom}"` : 'div'} class="ph${cls ? ' ' + cls : ''}"${opts.role ? ` data-ph="${opts.role}"` : ''}><img src="${esc(src)}" alt="${esc(opts.alt || '')}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${opts.badge ? '<span class="badge">Photo du commerce</span>' : ''}</${opts.zoom ? 'a' : 'div'}>`;
+  const img = (src, cls, opts = {}) => `<${opts.zoom ? `a href="${esc(src)}" target="_blank" rel="noopener" aria-label="Agrandir la photo ${opts.zoom}"` : 'div'} class="ph${cls ? ' ' + cls : ''}"${opts.role ? ` data-ph="${opts.role}"` : ''}><img src="${esc(src)}" alt="${esc(opts.alt || '')}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} referrerpolicy="no-referrer" decoding="async">${opts.badge ? '<span class="badge">Photo du commerce</span>' : ''}</${opts.zoom ? 'a' : 'div'}>`;
   const heroSrc = own || S(0, 2000);
 
   /* Textes */
@@ -478,7 +483,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   };
   const extra = `<section class="block" style="padding-top:0"><div class="wrap${['menu', 'salon'].includes(L) ? ' center' : ''}"><p class="eyebrow">${esc(label)}</p>${E('h2', 'et')}${(EXTRA[L] || EXTRA.list)()}</div></section>`;
 
-  const gal = g.length ? [own, ...g].filter(Boolean) : [own, S(0, 1400), S(3, 900), S(4, 900), S(5, 1200), S(1, 900)].filter(Boolean).slice(0, 5);
+  const gal = g.length ? [own, ...g].filter(Boolean) : [own, ...[0, 3, 4, 5, 1].filter(i => i < stock.length).map(i => S(i, i ? 1000 : 1400))].filter(Boolean).slice(0, 5);
   const gallery = `<section class="block" id="galerie" style="padding-top:0"><div class="wrap"><p class="eyebrow">En images</p><h2>L’atmosphère</h2>
     <div class="mosaic">${gal.map((s, i) => img(s, 'rv-img', { badge: own && i === 0, zoom: g.length && i + 1 })).join('')}</div>
     <p class="credit">${g.length ? 'Photos : ' + esc(data.n) + '.' : own ? 'Première photo : le commerce. Autres photos d’illustration (Unsplash), à remplacer par les vôtres.' : 'Photos d’illustration (Unsplash), à remplacer par vos propres photos.'}</p></div></section>`;
@@ -579,9 +584,54 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   // Une photo qui ne charge pas laisse un fond coloré propre, jamais une icône cassée
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 
-  /* Photo du commerce trouvée sur Wikimedia Commons, à quelques mètres et portant son nom */
+  /* Vrais prospects (avec une position) : leurs photos publiques remplacent les images d'illustration, qui ne restent que là où il en manque */
   const ll = Array.isArray(data.ll) && data.ll.length === 2 && data.ll.every(n => Number.isFinite(+n)) ? data.ll : null;
-  if (!own && !g.length && ll && window.fetch) {
+  let found = [];
+  // Chaque photo est essayée ici : lien mort, accès refusé ou image trop petite → écartée
+  const tryPhoto = src => new Promise(ok => {
+    const i = new Image(); i.referrerPolicy = 'no-referrer';
+    const t = setTimeout(() => ok(null), 8000), end = r => { clearTimeout(t); ok(r); };
+    i.onload = () => end(Math.min(i.naturalWidth, i.naturalHeight) >= 300 ? { src, w: i.naturalWidth, h: i.naturalHeight } : null);
+    i.onerror = () => end(null); i.src = src;
+  });
+  const photoKey = u => VR.hashStr(new URL(u).pathname).toString(36); // les liens changent tous les quelques jours, pas le chemin
+  async function prospectPhotos() {
+    const pc = (/\b\d{5}\b/.exec(data.a || '') || [''])[0], q = { n: data.n, c: data.c || '', p: pc, i: data.ig || '', f: data.fb || '', ll: ll.join(',') };
+    const r = await fetch(VR.PHOTOS_API + '?' + new URLSearchParams(q));
+    if (!r.ok) return;
+    const out = Array.isArray(data.hx) ? data.hx : [], urls = ((await r.json()).photos || []).filter(okUrl).filter(u => !out.includes(photoKey(u)));
+    // Seules les premières sont chargées tout de suite ; les suivantes le sont au défilement, dans la galerie
+    const good = (await Promise.all(urls.slice(0, 10).map(tryPhoto))).filter(Boolean);
+    const wide = good.findIndex(p => p.w >= 800 && p.w > p.h); // la grande image du haut : large de préférence
+    if (wide > 0) good.unshift(good.splice(wide, 1)[0]);
+    found = good.map(p => p.src);
+    if (found.length) showPhotos(urls.slice(10));
+  }
+  function showPhotos(rest) {
+    const queue = own ? found.slice() : found.slice(1);
+    if (!own) setHero(found[0]);
+    document.querySelectorAll('.ph:not([data-ph="hero"]) > img').forEach(el => {
+      if (el.closest('.mosaic') || !queue.length) return;
+      el.referrerPolicy = 'no-referrer'; el.classList.remove('broken'); el.src = queue.shift();
+    });
+    const all = [own, ...found, ...rest].filter(Boolean), fill = [3, 4, 5, 1].filter(i => i < stock.length).slice(0, Math.max(0, 5 - all.length));
+    const box = document.querySelector('.mosaic');
+    box.innerHTML = all.map((s, i) => img(s, '', { zoom: i + 1 })).join('') + fill.map(i => img(S(i, 900), '')).join('');
+    box.querySelectorAll('a.ph').forEach((a, i) => {
+      a.firstElementChild.addEventListener('error', () => a.remove());
+      if (!editing || all[i] === own) return;
+      a.title = 'Cliquer pour retirer cette photo'; a.setAttribute('aria-label', 'Retirer la photo ' + (i + 1)); a.classList.add('del-ph');
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        const nd = edited(); nd.hx = (data.hx || []).concat(photoKey(all[i]));
+        keep(nd); location.hash = VR.encodeSite(nd); location.reload();
+      });
+    });
+    document.body.classList.add('found-g');
+    document.querySelector('.credit').textContent = 'Photos publiques de ' + data.n + ' trouvées en ligne, à valider avec vous' + (fill.length ? ', complétées par des images d’illustration (Unsplash).' : '.');
+  }
+  if (!g.length && ll) prospectPhotos().catch(() => {}).then(() => { if (!found.length && !own) commonsPhoto(); });
+  function commonsPhoto() {
     const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const words = norm(data.n).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
     const ctl = 'AbortController' in window ? new AbortController() : null;
@@ -596,7 +646,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   }
   function setHero(src) {
     document.querySelectorAll('[data-ph="hero"]').forEach(el => {
-      el.querySelector('img').src = src;
+      const i = el.querySelector('img'); i.referrerPolicy = 'no-referrer'; i.classList.remove('broken'); i.src = src;
       if (!el.querySelector('.badge') && !el.classList.contains('hero-bg')) el.insertAdjacentHTML('beforeend', '<span class="badge">Photo du commerce</span>');
     });
   }
@@ -698,7 +748,7 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
     if (Object.keys(nx).length) nd.x = nx;
     return nd;
   }
-  const keep = nd => { if (nd.i) VR.save('vr_x_' + nd.i, { n: nd.n, a: nd.a, p: nd.p, ph: nd.ph || '', g: nd.g || [], x: nd.x || {}, rv: nd.rv || [] }); };
+  const keep = nd => { if (nd.i) VR.save('vr_x_' + nd.i, { n: nd.n, a: nd.a, p: nd.p, ph: nd.ph || '', g: nd.g || [], x: nd.x || {}, rv: nd.rv || [], hx: nd.hx || [] }); };
   bar.querySelector('[data-act="link"]').addEventListener('click', async e => {
     const btn = e.currentTarget, nd = edited();
     keep(nd);

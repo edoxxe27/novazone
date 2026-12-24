@@ -11,7 +11,7 @@ const DOMAIN = /^(?=.{4,80}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(fr|com|be|ch
 const MAX_DOMAINS = 40, TIMEOUT = 6000, MAX_BYTES = 300000;
 // Pages de domaines à vendre / parqués / vides
 const PARKED = /(domain|domaine)[^<]{0,40}(for sale|à vendre|a vendre|est disponible|is available)|buy this domain|sedoparking|parkingcrew|bodis\.com|dan\.com|afternic|hugedomains|this domain (is|has been) (registered|parked)|ce nom de domaine (a été|est) (réservé|enregistré)|site en construction|under construction|coming soon|default web page|welcome to nginx|it works!|index of \//i;
-const STOP = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'en', 'sarl', 'sas', 'sasu', 'eurl', 'sa', 'snc', 'ets', 'the', 'and', 'o', 's',
+export const STOP = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'en', 'sarl', 'sas', 'sasu', 'eurl', 'sa', 'snc', 'ets', 'the', 'and', 'o', 's',
   'boulangerie', 'patisserie', 'restaurant', 'cafe', 'bar', 'brasserie', 'pizzeria', 'coiffure', 'salon', 'institut', 'garage', 'boutique', 'maison', 'atelier', 'studio', 'cave', 'fleurs', 'immobilier', 'hotel']);
 
 // Adresses internes : jamais ouvertes, même si un domaine public ou une redirection y mène
@@ -31,9 +31,9 @@ function decode(buf, type) {
   try { return new TextDecoder(cs || 'utf-8').decode(buf); } catch (e) { return new TextDecoder().decode(buf); }
 }
 
-const norm = s => String(s || '').replace(/&([a-z])(?:acute|grave|circ|uml|cedil|tilde);/gi, '$1').replace(/&#(\d{1,5});/g, (m, n) => String.fromCharCode(n)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&[a-z#0-9]+;/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+export const norm = s => String(s || '').replace(/&([a-z])(?:acute|grave|circ|uml|cedil|tilde);/gi, '$1').replace(/&#(\d{1,5});/g, (m, n) => String.fromCharCode(n)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&[a-z#0-9]+;/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 
-async function grab(url) {
+export async function grab(url) {
   try {
     const signal = AbortSignal.timeout(TIMEOUT), late = new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason)));
     late.catch(() => {});
@@ -69,7 +69,7 @@ export function why(html, b) {
   return !nameHit ? 'autre-nom' : !placeHit ? 'autre-ville' : 'ok';
 }
 
-const ARTICLES = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'o', 's']);
+export const ARTICLES = new Set(['le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'chez', 'au', 'aux', 'a', 'o', 's']);
 // Le domaine reprend-il le nom complet (ex. madamepizza.fr pour « Madame Pizza ») ?
 export function fullNameDomain(d, b) {
   const full = norm(b.name).split(' ').filter(w => w && !ARTICLES.has(w)).join('');
