@@ -658,7 +658,7 @@
   }
 
   // Adresse des fonctions de vérification Vercel, terminée par /api (ex. https://novazone.vercel.app/api). Vide = ancien mode, sans vérification.
-  const API = '';
+  const API = 'https://novazone-pi.vercel.app/api';
   // Vérification des sites trouvés (api/sitecheck.js) : ouvre la page et contrôle qu'elle parle bien du commerce.
   const SITECHECK = 'https://novazone-pi.vercel.app/api/sitecheck';
   // Photos publiques du commerce (api/photos.js), demandées par la maquette elle-même : le lien reste court.

@@ -5,7 +5,7 @@
 // POST /api/claim  {session_id}  → après paiement : vérifie la session Stripe, renvoie la clé d'accès
 // POST /api/status {key}       → à chaque visite : renvoie l'état réel de l'abonnement
 
-const ORIGINS = ['https://edoxxe27.github.io'];
+const ORIGINS = ['https://edoxxe27.github.io', 'https://novazone-pi.vercel.app'];
 const PRICES = { // prix Stripe → formule du site
   price_1UoTgC1slgh3nGtxccf26qFt: 'mois',
   price_1UoTi81slgh3nGtxx5jR36Qc: 'trimestre',
