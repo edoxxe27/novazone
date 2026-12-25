@@ -638,7 +638,7 @@
     adresse: '5 boulevard Charles Gallet, 42120 Le Coteau, France',          // adresse de domiciliation
     email: 'rayan42of@gmail.com',            // e-mail de contact affiché publiquement
     mediateur: '',        // nom et site du médiateur de la consommation choisi
-    maj: '19 décembre 2026'
+    maj: '25 décembre 2026'
   };
   // Lien du portail client Stripe (Paramètres > Facturation > Portail client > lien de connexion), pour gérer ou résilier.
   const PORTAL = 'https://billing.stripe.com/p/login/14A14fgXP4ah72deFZb7y00';
