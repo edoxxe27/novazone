@@ -1690,7 +1690,11 @@ function scripts(it) {
   const price = fmtEur(+$('#rPrice').value);
   const stop = ($('#optStop') ? $('#optStop').checked : true);
   const me = myName();
-  const fill = s => me ? s.replace(/\[Ton prénom Nom\]/g, me).replace(/\[Ton prénom\]/g, me.split(/\s+/)[0]) : s;
+  const tel = myPhone(), siret = String(LS.get('vr_devis_cfg', {}).siret || '').trim();
+  const fill = s => {
+    if (me) s = s.replace(/\[Ton prénom Nom\]/g, () => me).replace(/\[Ton prénom\]/g, () => me.split(/\s+/)[0]);
+    return tel ? s.replace(/\[Ton téléphone\]/g, () => tel) : s;
+  };
   const out = {
     shop:
 `Bonjour ! Je m'appelle [Ton prénom], je crée des sites internet pour les commerces de ${c}.
@@ -1726,8 +1730,7 @@ Si elle vous plaît, je peux la mettre en ligne rapidement, avec vos photos et v
 
 Bonne journée,
 [Ton prénom Nom]
-[Ton téléphone]
-[Ton SIRET / numéro d'entreprise]` + (stop ? `
+[Ton téléphone]` + (siret ? '\nSIRET : ' + siret : '') + (stop ? `
 
 —
 Vous recevez ce message car votre établissement est référencé publiquement. Si vous ne souhaitez plus être contacté, répondez simplement « STOP » et je ne vous écrirai plus.` : ''),
@@ -1881,6 +1884,13 @@ function renderPanel() {
       if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(to)) { toast('Ajoute l’adresse e-mail du commerce'); $('#mTo').focus(); return; }
       const cfg = LS.get('vr_mail', {});
       if (!cfg.from) { toast('Enregistre d’abord ton e-mail pro'); $('#mFrom').focus(); return; }
+      const hole = /\[(?:Ton|Ta|Tes)\s[^\]\n]*\]/i.exec(ta.value); // texte à compléter oublié : on n'envoie pas
+      if (hole) {
+        toast('Mail pas envoyé : il reste ' + hole[0] + ' à compléter');
+        const tel = /téléphone/i.test(hole[0]) && !edited;
+        if (tel) { $('.mailcfg').open = true; $('#mPhone').focus(); } else if ($('#meName') && !edited) $('#meName').focus(); else { if (ta.readOnly) $('#mEdit').click(); ta.focus(); ta.setSelectionRange(hole.index, hole.index + hole[0].length); }
+        return;
+      }
       const lines = ta.value.split('\n');
       const hasSubj = /^Objet\s*:/.test(lines[0]);
       const subject = hasSubj ? lines[0].replace(/^Objet\s*:\s*/, '').trim() : 'Une maquette de site pour ' + fItem.name;
@@ -1906,8 +1916,16 @@ function renderPanel() {
   $('#copyScript').addEventListener('click', async () => toast(await copyText(ta.value) ? 'Texte copié ✓' : 'Copie impossible'));
 }
 
-// E-mail du commerce : celui de la carte, sinon celui que tu as trouvé et tapé pour lui
-function mailOf(it) { const m = LS.get('vr_mails', {})[it.id]; return it.email || (typeof m === 'string' ? m : ''); }
+// E-mail du commerce : celui que tu as tapé pour lui, sinon celui de la carte
+function mailOf(it) {
+  const m = LS.get('vr_mails', {})[it.id];
+  return typeof m === 'string' && m && m !== LS.get('vr_mail', {}).from ? m : it.email || ''; // ta propre adresse = un test, pas celle du commerce
+}
+// Ton téléphone : celui des réglages e-mail, sinon celui du devis s'il s'agit bien d'un numéro
+function myPhone() {
+  const c = LS.get('vr_devis_cfg', {}), alt = String(c.contact || '').trim();
+  return String(c.phone || (/^\+?[\d\s.()-]{8,20}$/.test(alt) ? alt : '')).trim();
+}
 // Ton nom dans les scripts : celui du devis, sinon le prénom donné au début (questionnaire)
 function myName() {
   const plan = LS.get('vr_plan', null);
@@ -1918,18 +1936,24 @@ const MAIL_VIA = { gmail: 'Gmail / Google Workspace', outlook: 'Outlook / Micros
 function mailSetup() {
   const c = LS.get('vr_mail', {});
   const opts = Object.entries(MAIL_VIA).map(([k, v]) => `<option value="${k}"${(c.via || 'gmail') === k ? ' selected' : ''}>${esc(v)}</option>`).join('');
-  return `<details class="mailcfg"${c.from ? '' : ' open'}><summary>📮 Mon e-mail pro : <b id="mFromLbl">${c.from ? esc(c.from) : 'à connecter'}</b></summary>
+  return `<details class="mailcfg"${c.from && myPhone() ? '' : ' open'}><summary>📮 Mon e-mail pro : <b id="mFromLbl">${c.from ? esc(c.from) : 'à connecter'}</b></summary>
     <label class="field">Ton e-mail professionnel<small>Avec Gmail, le mail part directement en 1 clic (Google te demande ton accord la première fois). Sinon, ta messagerie s’ouvre avec le mail prêt.</small><input id="mFrom" type="email" maxlength="120" autocomplete="email" placeholder="toi@tonentreprise.fr" value="${esc(c.from || '')}"></label>
     <label class="field">Ta messagerie<select id="mVia">${opts}</select></label>
-    <button class="btn btn-ghost" id="mSave" type="button">💾 Enregistrer mon e-mail</button></details>`;
+    <label class="field">Ton téléphone<small>Ajouté dans ta signature</small><input id="mPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="06 12 34 56 78" value="${esc(myPhone())}"></label>
+    <label class="field">Ton SIRET<small>Facultatif : sans SIRET, la ligne n’apparaît pas dans le mail</small><input id="mSiret" inputmode="numeric" maxlength="20" value="${esc(LS.get('vr_devis_cfg', {}).siret || '')}"></label>
+    <button class="btn btn-ghost" id="mSave" type="button">💾 Enregistrer</button></details>`;
 }
 function bindMailSetup(done) {
   $('#mSave').addEventListener('click', () => {
     const from = $('#mFrom').value.trim();
     if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(from)) { toast('Cette adresse e-mail ne semble pas valide'); $('#mFrom').focus(); return; }
+    const phone = $('#mPhone').value.trim(), siret = $('#mSiret').value.trim();
+    if (phone && !/^\+?[\d\s.()-]{8,20}$/.test(phone)) { toast('Ce numéro de téléphone ne semble pas valide'); $('#mPhone').focus(); return; }
+    if (siret && siret.replace(/\s/g, '').search(/^\d{14}$/)) { toast('Un SIRET contient 14 chiffres'); $('#mSiret').focus(); return; }
     LS.set('vr_mail', { from, via: MAIL_VIA[$('#mVia').value] ? $('#mVia').value : 'gmail' });
+    LS.set('vr_devis_cfg', Object.assign(LS.get('vr_devis_cfg', {}), { phone, siret }));
     $('#mFromLbl').textContent = from; $('.mailcfg').open = false;
-    toast('E-mail pro enregistré ✓'); done();
+    toast('Réglages enregistrés ✓'); done();
   });
 }
 (() => {
