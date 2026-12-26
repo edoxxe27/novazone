@@ -664,7 +664,7 @@
   // Identifiant client Google (public) pour « Se connecter avec Google ». Vide = bouton caché.
   const GOOGLE_ID = '61112394781-ubnh7ve4866o46486665c8k4v0f8il0b.apps.googleusercontent.com';
   // Clé web publique du projet Firebase (comptes e-mail + mot de passe). Vide = formulaire masqué. À recopier dans api/_core.js.
-  const FB_KEY = '';
+  const FB_KEY = 'AIzaSyDNATFzq9RjSdVb3wFgz_QmV4NPgrXnu-c';
   // Photos publiques du commerce (api/photos.js), demandées par la maquette elle-même : le lien reste court.
   const PHOTOS_API = 'https://novazone-pi.vercel.app/api/photos';
   // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.

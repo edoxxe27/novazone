@@ -9,7 +9,7 @@
 
 // POST /api/account {idToken} → même chose pour un compte e-mail + mot de passe (Firebase), si l'adresse est confirmée
 
-const FIREBASE_KEY = ''; // clé web publique du projet Firebase, la même que FB_KEY dans trades.js
+const FIREBASE_KEY = 'AIzaSyDNATFzq9RjSdVb3wFgz_QmV4NPgrXnu-c'; // clé web publique du projet Firebase, la même que FB_KEY dans trades.js
 const ORIGINS = ['https://edoxxe27.github.io', 'https://novazone-pi.vercel.app'];
 const PRICES = { // prix Stripe → formule du site
   price_1UoTgC1slgh3nGtxccf26qFt: 'mois',
