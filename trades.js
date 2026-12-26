@@ -626,9 +626,9 @@
   // Liens de paiement Stripe (Payment Links) : à coller ici une fois créés dans le tableau de bord Stripe.
   // Dans Stripe, régler la redirection après paiement sur : <site>/index.html?paye=<id de la formule>
   const PLANS = [
-    { id: 'mois', name: 'Éclaireur', months: 1, price: 14.9, per: '/ mois', note: 'Sans engagement', link: 'https://buy.stripe.com/8x2fZ9dLDbCJ2LX41lb7y03' },
-    { id: 'trimestre', name: 'Prospecteur', months: 3, price: 34.9, per: '/ 3 mois', note: 'soit 11,63 € / mois', link: 'https://buy.stripe.com/eVqaEP6jb8qxeuF9lFb7y04', best: true },
-    { id: 'annee', name: 'Agence', months: 12, price: 99, per: '/ an', note: 'soit 8,25 € / mois', link: 'https://buy.stripe.com/28E00b4b3dKRfyJ1Tdb7y05' }
+    { id: 'mois', name: 'Éclaireur', months: 1, price: 14.9, per: '/ mois', note: 'Pour tester dans ton secteur', perks: ['5 villes par mois', 'Tous les commerces de ces villes', 'Maquettes et scripts illimités', '5 mails en 1 clic par jour', 'Devis'], link: 'https://buy.stripe.com/8x2fZ9dLDbCJ2LX41lb7y03' },
+    { id: 'trimestre', name: 'Prospecteur', months: 3, price: 34.9, per: '/ 3 mois', note: 'soit 11,63 € / mois', perks: ['Toutes les villes de 10 pays', 'Tous les commerces, maquettes et scripts', '20 mails en 1 clic par jour', '⭐ Prospects avec chance', 'Devis et factures'], link: 'https://buy.stripe.com/eVqaEP6jb8qxeuF9lFb7y04', best: true },
+    { id: 'annee', name: 'Agence', months: 12, price: 99, per: '/ an', note: 'soit 8,25 € / mois', perks: ['Tout ce que contient Prospecteur', '50 mails en 1 clic par jour', 'Export de tes listes (CSV)'], link: 'https://buy.stripe.com/28E00b4b3dKRfyJ1Tdb7y05' }
   ];
   // Informations légales affichées sur legal.html : à compléter (une valeur vide s'affiche « à compléter »).
   const LEGAL = {
@@ -642,6 +642,20 @@
   };
   // Lien du portail client Stripe (Paramètres > Facturation > Portail client > lien de connexion), pour gérer ou résilier.
   const PORTAL = 'https://billing.stripe.com/p/login/14A14fgXP4ah72deFZb7y00';
+  // Ce que chaque formule débloque. cities : nouvelles villes par mois (au total pour le gratuit) ; mails : envois directs par jour.
+  const ACCESS = {
+    free: { cities: 1, mails: 0 },
+    mois: { cities: 5, mails: 5, mock: true, devis: true },
+    trimestre: { cities: Infinity, mails: 20, mock: true, devis: true, invoice: true, chance: true },
+    annee: { cities: Infinity, mails: 50, mock: true, devis: true, invoice: true, chance: true, csv: true }
+  };
+  const access = () => ACCESS[(proStatus() || {}).plan] || ACCESS.free;
+  // Une ville déjà ouverte le reste ; seule une nouvelle ville est décomptée.
+  function cityAllowed(id, seen, plan, now) {
+    if (seen.some(c => c.id === id)) return true;
+    const d = new Date(now || Date.now()), start = plan === ACCESS.free ? 0 : new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+    return seen.filter(c => c.ts >= start).length < plan.cities;
+  }
   const FREE_LIMIT = 3; // fiches débloquées par ville avec le plan gratuit
 
   // Plan perso calculé à partir des réponses au questionnaire. Pures estimations, aucun revenu garanti.
@@ -722,6 +736,6 @@
     return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, googleAccess, GOOGLE_ID, FB_KEY, mailAccess, mailReset, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, ACCESS, access, cityAllowed, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, googleAccess, GOOGLE_ID, FB_KEY, mailAccess, mailReset, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

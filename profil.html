@@ -74,7 +74,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 </div></header>
 <main class="wrap" id="main"></main>
 <footer class="wrap"><p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton profil est enregistré sur cet appareil.</p></footer>
-<script src="trades.js?v=21"></script>
+<script src="trades.js?v=22"></script>
 <script>
 (function () {
 'use strict';
@@ -100,11 +100,11 @@ function render() {
   <section class="card" aria-labelledby="subT">
     <div class="head"><h2 id="subT">Mon abonnement</h2><span class="badge${pro ? ' on' : ''}">${pro ? 'Actif' : 'Sans abonnement'}</span></div>
     <div class="tier">${pro ? esc(proPlan ? proPlan.name : 'Abonné') : 'Découverte'} <small>· ${pro ? 'jusqu’au ' + esc(new Date(pro.until).toLocaleDateString('fr-FR')) : 'gratuit'}</small></div>
-    <p class="lead">${pro ? 'Tous les commerces sans site sont débloqués, dans toutes les villes.' : `Tu vois ${VR.FREE_LIMIT} commerces par ville. Choisis une formule pour débloquer tous les autres.`}</p>
+    <p class="lead">${pro ? `Ta formule débloque : ${esc((proPlan ? proPlan.perks : []).join(' · '))}.` : `Tu as 1 ville et ${VR.FREE_LIMIT} commerces, avec la maquette verrouillée. Choisis une formule pour débloquer la suite.`}</p>
     <div class="row">${pro ? (portal ? `<a class="btn btn-main" href="${esc(portal)}" target="_blank" rel="noopener">Gérer ou résilier</a>` : '') : '<a class="btn btn-main" href="#formules">Choisir une formule</a>'}</div>
     <ul class="checks">
       <li>Ton plan personnalisé pour ton objectif</li><li>La carte des commerces sans site</li>
-      <li>Le suivi « Mon plan » avec journal de bord</li>${pro ? '<li>Toutes les villes de 10 pays</li>' : ''}
+      <li>Le suivi « Mon plan » avec journal de bord</li>
     </ul>
     <details><summary>J’ai payé mais ma formule ne s’affiche pas</summary>
       <p>Utilise le même navigateur que pour le paiement, puis recharge la page. Si ça ne suffit pas, écris-nous${VR.LEGAL.email ? ` à <a href="mailto:${esc(VR.LEGAL.email)}?subject=${encodeURIComponent('Ma formule Novazone ne s’affiche pas')}">${esc(VR.LEGAL.email)}</a>` : ''} avec l’e-mail utilisé pour payer.</p>
@@ -123,10 +123,10 @@ function render() {
 
   <section class="card" id="formules" aria-labelledby="plT">
     <div class="head"><h2 id="plT">${pro ? 'Les formules' : 'Choisis ta formule'}</h2></div>
-    <div class="plans">${VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Le plus choisi</span>' : ''}
-      <h3>${esc(p.name)}</h3><div class="price">${eur(p.price)} <small>${esc(p.per)}</small></div><p>${esc(p.note)}</p>
+    <div class="plans">${VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Conseillé</span>' : ''}
+      <h3>${esc(p.name)}</h3><div class="price">${eur(p.price)} <small>${esc(p.per)}</small></div><p>${esc(p.note)}</p><p class="fine">${p.perks.map(esc).join('<br>')}</p>
       <a class="btn ${p.best ? 'btn-main' : 'btn-ghost'}" href="index.html#tarifs">Choisir ${esc(p.name)}</a></article>`).join('')}</div>
-    <p class="fine" style="margin:16px 0 0">Chaque formule donne accès à tout : seule la durée change. Paiement sécurisé par Stripe.</p>
+    <p class="fine" style="margin:16px 0 0">Paiement sécurisé par Stripe.</p>
   </section>`;
 }
 // Pas de compte serveur : se déconnecter efface les données Novazone de cet appareil.

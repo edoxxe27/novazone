@@ -16,6 +16,7 @@ const PRICES = { // prix Stripe → formule du site
   price_1UoTi81slgh3nGtxx5jR36Qc: 'trimestre',
   price_1UoTjj1slgh3nGtxa6i8LPHB: 'annee',
 };
+const RANK = ['mois', 'trimestre', 'annee']; // en cas de deux abonnements actifs, la formule la plus complète gagne
 const CLAIM_WINDOW = 48 * 3600; // le lien de retour de paiement ne sert que 48 h
 const LIVE = ['active', 'trialing', 'past_due'];
 
@@ -49,7 +50,8 @@ async function subStatus(env, cus) {
     const item = (s.items && s.items.data || []).find(i => i.price && PRICES[i.price.id]);
     if (!item) continue;
     const end = s.current_period_end || item.current_period_end || 0; // champ déplacé sur l'item dans les API récentes
-    if (!best || end > best.end) best = { plan: PRICES[item.price.id], end, cancel: !!s.cancel_at_period_end };
+    const plan = PRICES[item.price.id], up = best ? RANK.indexOf(plan) - RANK.indexOf(best.plan) : 1;
+    if (up > 0 || (up === 0 && end > best.end)) best = { plan, end, cancel: !!s.cancel_at_period_end };
   }
   return best ? { active: true, plan: best.plan, until: best.end * 1000, cancel: best.cancel } : { active: false };
 }
@@ -61,7 +63,8 @@ async function byEmail(env, email, secret) {
   let best = null;
   for (const c of list.data || []) {
     const st = await subStatus(env, c.id);
-    if (st.active && (!best || st.until > best.st.until)) best = { cus: c.id, st };
+    const up = !st.active ? -1 : best ? RANK.indexOf(st.plan) - RANK.indexOf(best.st.plan) : 1;
+    if (up > 0 || (up === 0 && st.until > best.st.until)) best = { cus: c.id, st };
   }
   return best ? { key: await makeKey(best.cus, secret), email, ...best.st } : { active: false, email };
 }

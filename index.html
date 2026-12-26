@@ -402,6 +402,9 @@ dialog.pv{width:min(1100px,calc(100vw - 16px));height:calc(100dvh - 16px);max-he
 .quiz .qn{color:var(--muted);font-size:.85rem;margin:0 0 6px}
 .quiz h3{font-size:clamp(1.4rem,4.5vw,1.8rem);margin:0 0 16px}
 .opts{display:grid;gap:8px}
+.mlock{position:absolute;inset:0;z-index:2;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:24px 20px 36px;text-align:center;background:linear-gradient(180deg,rgba(5,11,31,.35),rgba(5,11,31,.88));backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.mlock[hidden]{display:none}.mlock-i{font-size:3rem;line-height:1}.mlock .mlock-i{margin:auto 0}.mlock .btn{width:100%}
+.plock{display:grid;justify-items:center;gap:12px;padding:28px 20px;text-align:center;border:1px solid var(--line);border-radius:18px}.plock p{margin:0}
 .signup{display:grid;gap:12px;padding:20px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.03);text-align:center}
 .signup p{margin:0}.signup .btn{width:100%}#suBtn{min-height:44px;display:grid;justify-content:center;justify-items:center;grid-template-columns:100%;color-scheme:light}#suMsg:empty{display:none}
 .signup form{display:grid;gap:12px}.signup .field{text-align:left;margin:0}.signup input{width:100%}
@@ -538,7 +541,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <div class="plans" id="homePlans"></div>
         <div class="faq" aria-label="Questions sur l’abonnement">
           <details><summary>Qu’est-ce que chaque formule comprend ?</summary><div class="a">
-            <p>Exactement la même chose : tous les commerces repérés dans toutes les villes, et toutes les fonctions. Seule la durée change, et donc le prix par mois. Sans formule, le plan gratuit te montre <span class="js-free"></span> commerces par ville.</p></div></details>
+            <p>Éclaireur : 5 villes par mois, les maquettes, les scripts et les devis. Prospecteur : toutes les villes, les prospects avec chance et les factures. Agence : la même chose, avec plus de mails par jour et l’export de tes listes. Sans formule, tu as 1 ville et <span class="js-free"></span> commerces, avec la maquette verrouillée.</p></div></details>
           <details><summary>Comment je paie ?</summary><div class="a">
             <p>Par carte bancaire (ou un autre moyen proposé), sur la page sécurisée de Stripe. On n’a jamais accès à tes données bancaires.</p></div></details>
           <details><summary>Je peux résilier quand je veux ?</summary><div class="a">
@@ -673,7 +676,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
   </div>
   <div class="fiche-grid">
     <div>
-      <div class="phone"><iframe id="fFrame" title="Aperçu de la maquette" loading="lazy"></iframe></div>
+      <div class="phone"><iframe id="fFrame" title="Aperçu de la maquette" loading="lazy"></iframe><div class="mlock" id="fLock" hidden><span class="mlock-i" aria-hidden="true">🔒</span><b>Maquette verrouillée</b><button class="btn btn-main js-pay" type="button">Déverrouiller la maquette</button></div></div>
       <div class="ftools">
         <button class="btn btn-main full" id="tCopy" type="button">🔗 Copier le lien</button>
         <button class="btn btn-ghost js-share" id="tShare" type="button" hidden>📤 Partager</button>
@@ -729,7 +732,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <!-- Dialogue : abonnement -->
 <dialog id="payDlg" class="pay" aria-labelledby="payTitle"><div class="dlg-in">
   <div class="dlg-head"><div><p class="kick" style="margin:0 0 6px">Débloque ta ville</p><h2 id="payTitle">Choisis ta formule</h2></div><button class="x" type="button" data-close aria-label="Fermer">✕</button></div>
-  <p class="lead" id="payLead" style="font-size:1rem">Le plan gratuit te montre 3 commerces par ville. Une formule débloque tous les autres, dans toutes les villes.</p>
+  <p class="lead" id="payLead" style="font-size:1rem"></p>
   <label class="consent"><input type="checkbox" id="payOk"><span>J’accepte les <a href="legal.html#cgv" target="_blank" rel="noopener">conditions générales de vente</a>. Je demande l’accès immédiat au service et je reconnais perdre mon droit de rétractation dès cet accès.</span></label>
   <div class="plans" id="plans"></div>
   <ul class="trust"><li>🔒 Paiement sécurisé par Stripe</li><li>⚡ Accès immédiat</li><li>↩︎ Résiliable à tout moment</li></ul>
@@ -757,7 +760,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=21"></script>
+<script src="trades.js?v=22"></script>
 <script>
 (function () {
 'use strict';
@@ -1222,7 +1225,8 @@ async function verifyAll() {
 /* ---------- Scan ---------- */
 const scanDlg = $('#scanDlg');
 function openScanDlg() {
-  $('#choices').innerHTML = ''; setStatus('');
+  const nSeen = citiesSeen(), ac = VR.access();
+  $('#choices').innerHTML = ''; setStatus(ac === VR.ACCESS.free ? (nSeen.length ? 'Ton essai gratuit d’1 ville est utilisé : une formule débloque les autres villes.' : 'Essai gratuit : 1 ville. Choisis celle où tu veux trouver tes clients.') : '');
   const pl = LS.get('vr_plan', null);
   if (pl && pl.city && !$('#cityInput').value) $('#cityInput').value = pl.city;
   openDlg(scanDlg); setTimeout(() => $('#cityInput').focus(), 50);
@@ -1257,8 +1261,15 @@ $('#scanForm').addEventListener('submit', async e => {
 });
 
 let current = null; // {city, items}
+const citiesSeen = () => { const v = LS.get('vr_cities', null); if (Array.isArray(v)) return v; const l = LS.get('vr_last', null); return l && l.id ? [{ id: l.id, ts: 0 }] : []; };
 async function startScan(city) {
   $('#choices').innerHTML = '';
+  const seenCities = citiesSeen(), plan = VR.access();
+  if (!VR.cityAllowed(city.id, seenCities, plan)) {
+    if (scanDlg.open) scanDlg.close();
+    openPay(plan === VR.ACCESS.free ? 'Tu as déjà utilisé ton essai gratuit : 1 ville. Choisis une formule pour chercher dans d’autres villes.' : `Tu as déjà ouvert tes ${plan.cities} villes de ce mois-ci. Passe à Prospecteur ou Agence pour chercher dans toutes les villes.`);
+    return;
+  }
   if (!scanDlg.open) openDlg(scanDlg);
   const key = 'vr_scan3_' + city.id;
   const cached = LS.get(key, null);
@@ -1285,6 +1296,8 @@ async function startScan(city) {
   }
   LS.set('vr_last', { id: city.id, name: city.name, cc: city.cc || '', bbox: city.bbox || null, detail: city.detail || '' });
   current = { city, items };
+  if (items.length && !seenCities.some(c => c.id === city.id)) LS.set('vr_cities', seenCities.concat({ id: city.id, ts: Date.now() })); // une ville vide ne compte pas
+  else if (!LS.get('vr_cities', null)) LS.set('vr_cities', seenCities);
   // Plan gratuit : les N premiers commerces sans site de la ville, figés au premier scan.
   if (!LS.get('vr_free_' + city.id, null)) LS.set('vr_free_' + city.id, items.filter(i => catOf(i) === 'none').slice(0, VR.FREE_LIMIT).map(i => i.id));
   scanDlg.close();
@@ -1401,8 +1414,8 @@ function renderCounts() {
   if (!due) filters.due = false;
   $('#pills').innerHTML =
     `<div class="chance"><p class="chance-h">⭐ Prospects avec chance</p>` +
-    `<button class="pill pill-star" type="button" data-pk="need" aria-pressed="${filters.cat === 'need'}">🎯 ${nNeed} ont vraiment besoin d’un site</button>` +
-    `<button class="pill pill-star" type="button" data-pk="chance" aria-pressed="${filters.cat === 'chance'}">🤝 ${nChance} plus susceptibles de signer</button></div>` +
+    `<button class="pill pill-star" type="button" data-pk="need" aria-pressed="${filters.cat === 'need'}">${VR.access().chance ? '🎯' : '🔒'} ${nNeed} ont vraiment besoin d’un site</button>` +
+    `<button class="pill pill-star" type="button" data-pk="chance" aria-pressed="${filters.cat === 'chance'}">${VR.access().chance ? '🤝' : '🔒'} ${nChance} plus susceptibles de signer</button></div>` +
     (due ? `<button class="pill pill-due" type="button" data-due aria-pressed="${filters.due}">🔔 ${due} à relancer</button>` : '') +
     `<button class="pill" type="button" data-pf="social"><i class="dot-y"></i>${n.social} avec réseaux sociaux seulement</button>` +
     `<button class="pill" type="button" data-pf="phone">📞 ${n.phone} avec numéro de téléphone</button>` +
@@ -1496,6 +1509,7 @@ $$('.seg button').forEach(b => b.addEventListener('click', () => {
 let dueCat = null;
 $('#pills').addEventListener('click', e => {
   const p = e.target.closest('.pill'); if (!p) return;
+  if (/^(need|chance)$/.test(p.dataset.pk) && !VR.access().chance) { openPay('Les « Prospects avec chance » sont inclus dans Prospecteur et Agence.'); return; }
   if (p.dataset.pk) { // re-cliquer désactive : retour à « Aucun site »
     if (filters.cat === p.dataset.pk) { $('.seg button[data-f="none"]').click(); renderCounts(); return; }
     filters.cat = p.dataset.pk; filters.due = false;
@@ -1549,6 +1563,7 @@ function csvCell(v) {
   return '"' + v.replace(/"/g, '""') + '"';
 }
 $('#csvBtn').addEventListener('click', () => {
+  if (!VR.access().csv) { openPay('L’export de tes listes est inclus dans la formule Agence.'); return; }
   const list = filtered().filter(it => !isLocked(it));
   if (!list.length) { toast('Rien à exporter'); return; }
   const head = ['Nom', 'Métier', 'Précision', 'Présence en ligne', 'Site détecté', 'Domaines vérifiés', 'Adresse', 'Code postal', 'Ville', 'Téléphone', 'E-mail', 'Instagram', 'Facebook', 'Horaires', 'Statut', 'Lien maquette', 'Latitude', 'Longitude'];
@@ -1593,7 +1608,8 @@ async function detectFrameMode() {
   return frameMode;
 }
 async function loadPreview() {
-  const d = siteData(fItem), frame = $('#fFrame');
+  const d = siteData(fItem), frame = $('#fFrame'), locked = !VR.access().mock;
+  $('#fLock').hidden = !locked; frame.inert = locked; // floutée, ni cliquable ni accessible au clavier
   const mode = await detectFrameMode();
   if (mode === 'srcdoc' && demoHtml) {
     const base = new URL('.', location.href).href;
@@ -1640,7 +1656,7 @@ function renderVerif() {
   else txt = 'Pas encore vérifié automatiquement : contrôle sur Google avant de le démarcher.';
   if (c === 'social') txt += ' Il a une page sur les réseaux sociaux, mais pas de site.';
   const ch = chanceOf(it);
-  if (ch.isNeed || ch.isChance) txt += ` ⭐ ${ch.isChance ? 'Bonne chance de signer' : 'A vraiment besoin d’un site'} : ${ch.why.join(', ')}.`;
+  if (VR.access().chance && (ch.isNeed || ch.isChance)) txt += ` ⭐ ${ch.isChance ? 'Bonne chance de signer' : 'A vraiment besoin d’un site'} : ${ch.why.join(', ')}.`;
   else if (c === 'none') txt += ' Il peut quand même avoir une page Facebook, Instagram ou de réservation : jette un œil sur Google avant d’y aller.';
   const g = 'https://www.google.com/search?q=' + encodeURIComponent(it.name + ' ' + (it.city || ''));
   $('#fVerif').innerHTML = `<p>${esc(txt)}</p><div class="row">
@@ -1664,6 +1680,12 @@ function saveNote() {
 $('#fNote').addEventListener('input', saveNote);
 $('#fDue').addEventListener('change', () => { saveNote(); if (current) { renderCounts(); renderList(false); } });
 
+// Plan gratuit : aucun outil de la maquette (lien, style, plein écran…) ne doit la montrer
+$('.ftools').addEventListener('click', e => {
+  if (VR.access().mock || !e.target.closest('button')) return;
+  e.stopPropagation(); openPay('La maquette se débloque avec une formule.');
+}, true);
+const mockLink = it => VR.access().mock ? demoUrl(siteData(it)) : '[🔒 Lien de la maquette : débloqué avec une formule]';
 function saveSite(patch) {
   siteMap[fItem.id] = Object.assign({}, siteMap[fItem.id] || {}, patch);
   LS.set('vr_site', siteMap);
@@ -1696,7 +1718,7 @@ addEventListener('focus', () => { if (fiche.open && fItem) loadPreview(); });
 /* ---------- Scripts ---------- */
 function scripts(it) {
   const n = it.name, c = it.city || 'votre ville', t = TR[it.trade];
-  const link = demoUrl(siteData(it));
+  const link = mockLink(it);
   const tl = t.label.toLowerCase();
   const price = fmtEur(+$('#rPrice').value);
   const stop = ($('#optStop') ? $('#optStop').checked : true);
@@ -1790,7 +1812,7 @@ ${link}
 function socialUrl(v, host) { v = String(v).trim(); return /^https?:\/\//i.test(v) ? v : 'https://' + host + '/' + v.replace(/^@/, ''); }
 function smsHref(it) {
   const me = (LS.get('vr_devis_cfg', {}).name || '').trim();
-  const body = `Bonjour, voici la maquette du site que j'ai préparée pour ${it.name}, offerte et sans engagement : ${demoUrl(siteData(it))}` + (me ? `\n${me}` : '');
+  const body = `Bonjour, voici la maquette du site que j'ai préparée pour ${it.name}, offerte et sans engagement : ${mockLink(it)}` + (me ? `\n${me}` : '');
   return VR.telHref(it.phone).replace('tel:', 'sms:') + '?&body=' + encodeURIComponent(body);
 }
 
@@ -1816,11 +1838,15 @@ $('#fTabs').addEventListener('click', e => { const b = e.target.closest('button'
 function renderPanel() {
   if (!fItem) return;
   const p = $('#fPanel');
+  if (fTab === 'devis' && !VR.access().devis) {
+    p.innerHTML = '<div class="plock"><span class="mlock-i" aria-hidden="true">🔒</span><p><b>Devis et factures</b><br>Crée tes devis dès la formule Éclaireur, et tes factures avec Prospecteur ou Agence.</p><button class="btn btn-main js-pay" type="button">Voir les formules</button></div>';
+    return;
+  }
   if (fTab === 'devis') {
     const saved = LS.get('vr_devis_cfg', {}), plan = LS.get('vr_plan', null);
     const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), now = new Date();
     p.innerHTML = `
-      <label class="field">Document<select id="dKind"><option value="devis">Devis</option><option value="facture">Facture</option><option value="acompte">Facture d’acompte</option></select></label>
+      <label class="field">Document<select id="dKind"><option value="devis">Devis</option>${VR.access().invoice ? '<option value="facture">Facture</option><option value="acompte">Facture d’acompte</option>' : ''}</select>${VR.access().invoice ? '' : '<small>🔒 Les factures sont incluses dans Prospecteur et Agence.</small>'}</label>
       <div id="dInvF" hidden>
         <div class="row">
           <label class="field">Date de la facture<input id="dDate" type="date" value="${iso(now)}"></label>
@@ -1872,7 +1898,7 @@ function renderPanel() {
       ${isEmail ? `<button class="btn btn-ghost" id="mEdit" type="button" aria-pressed="false">✏️ Modifier le mail</button>
       <button class="btn btn-main btn-send" id="mSend" type="button">✉️ Envoyer le mail</button>
       <p class="sentok" id="mSent" role="status">${sentLine(fItem)}</p>` : ''}
-      ${fTab === 'phone' && fItem.phone ? `<a class="btn btn-ghost" href="${esc(smsHref(fItem))}">💬 Envoyer le lien par SMS</a>` : ''}
+      ${fTab === 'phone' && fItem.phone && VR.access().mock ? `<a class="btn btn-ghost" href="${esc(smsHref(fItem))}">💬 Envoyer le lien par SMS</a>` : ''}
       ${fTab === 'insta' ? [[fItem.ig, 'instagram.com', '📷 Ouvrir son Instagram'], [fItem.fb, 'facebook.com', '👍 Ouvrir son Facebook']].filter(x => x[0])
         .map(([v, host, label]) => `<a class="btn btn-ghost" href="${esc(socialUrl(v, host))}" target="_blank" rel="noopener">${label}</a>`).join('') : ''}
     </div>`;
@@ -1892,6 +1918,13 @@ function renderPanel() {
       if (/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v)) { const m = LS.get('vr_mails', {}); m[fItem.id] = v; LS.set('vr_mails', m); if (current) renderCounts(); }
     });
     $('#mSend').addEventListener('click', () => {
+      const max = VR.access().mails, today = new Date().toDateString();
+      if (!max) { openPay('L’envoi des mails en 1 clic se débloque avec une formule.'); return; }
+      if (Object.values(LS.get('vr_sent', {})).filter(t => new Date(t).toDateString() === today).length >= max) {
+        if (VR.access().csv) toast(`Tu as envoyé tes ${max} mails du jour. Reprends demain !`);
+        else openPay(`Tu as envoyé tes ${max} mails du jour. Reprends demain, ou passe à une formule plus grande.`);
+        return;
+      }
       const to = $('#mTo').value.trim();
       if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(to)) { toast('Ajoute l’adresse e-mail du commerce'); $('#mTo').focus(); return; }
       const cfg = LS.get('vr_mail', {});
@@ -2153,6 +2186,10 @@ $('#addForm').addEventListener('submit', e => {
 
 
 /* ---------- Plan gratuit : verrouillage ---------- */
+function accessChanged() { // formule activée, changée ou terminée : tout ce qui est verrouillé se met à jour
+  if (!$('#app').hidden && current) { renderCounts(); renderList(false); }
+  if (fiche.open && fItem) loadPreview();
+}
 function isLocked(it) {
   if (!current || it.manual || VR.proStatus()) return false;
   return !LS.get('vr_free_' + current.city.id, []).includes(it.id);
@@ -2228,7 +2265,7 @@ function renderSignup(back) {
 }
 const suSay = t => { const m = $('#suMsg'); if (m) m.textContent = t; };
 function suDone(active) {
-  if (active && !$('#app').hidden) renderList(false);
+  if (active) accessChanged();
   if (!$('#suBtn')) return; // la personne a déjà quitté cette étape
   if (suSolo) { location.href = 'plan.html'; return; }
   qStep++; renderQuiz();
@@ -2281,24 +2318,23 @@ function renderPlanResult() {
 
 /* ---------- Abonnement ---------- */
 const payDlg = $('#payDlg');
-const PERKS = ['Tous les commerces sans site de ta ville', 'Toutes les villes de 10 pays', 'Maquettes illimitées pour 19 métiers', 'Scripts, devis et suivi des prospects', 'Export CSV complet'];
 const planEur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
 // Section Tarifs de l'accueil : chaque bouton ouvre le dialogue (case des conditions obligatoire), jamais Stripe directement
 $$('.js-free').forEach(x => { x.textContent = VR.FREE_LIMIT; });
-$('#homePlansLead').textContent = `Gratuit pour ${VR.FREE_LIMIT} commerces par ville. Chaque formule débloque tout, partout : seule la durée change.`;
-$('#homePlans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Le plus choisi</span>' : ''}
+$('#homePlansLead').textContent = `Gratuit : 1 ville, ${VR.FREE_LIMIT} commerces et leurs scripts. Une formule débloque les maquettes et tout le reste.`;
+$('#homePlans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Conseillé</span>' : ''}
   <h3>${esc(p.name)}</h3><div class="price">${planEur(p.price)} <small>${esc(p.per)}</small></div><p class="fine" style="margin:0 0 8px">${esc(p.note)}</p>
-  <ul class="perks">${PERKS.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  <ul class="perks">${p.perks.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   <button class="btn ${p.best ? 'btn-main' : 'btn-blue'} js-pay" type="button">Choisir ${esc(p.name)}</button>
 </article>`).join('');
-function openPay() {
-  const pro = VR.proStatus(), eur = planEur, perks = PERKS;
-  $('#payLead').textContent = pro
-    ? `Ta formule ${(VR.PLANS.find(p => p.id === pro.plan) || {}).name || ''} est active jusqu’au ${new Date(pro.until).toLocaleDateString('fr-FR')}.`
-    : `Le plan gratuit te montre ${VR.FREE_LIMIT} commerces par ville. Une formule débloque tous les autres, partout. Chaque formule donne accès à tout : seule la durée change.`;
-  $('#plans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Le plus choisi</span>' : ''}
+function openPay(why) {
+  const pro = VR.proStatus(), eur = planEur;
+  $('#payLead').textContent = (why ? why + ' ' : '') + (pro
+    ? `Ta formule ${(VR.PLANS.find(p => p.id === pro.plan) || {}).name || ''} est active jusqu’au ${new Date(pro.until).toLocaleDateString('fr-FR')}. Pour en changer, résilie d’abord l’ancienne dans « Mon plan » : sinon tu paierais les deux.`
+    : why ? '' : `Le plan gratuit te donne 1 ville et ${VR.FREE_LIMIT} commerces, sans les maquettes. Une formule débloque la suite.`);
+  $('#plans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Conseillé</span>' : ''}
     <h3>${esc(p.name)}</h3><div class="price">${eur(p.price)} <small>${esc(p.per)}</small></div><p class="fine" style="margin:0 0 8px">${esc(p.note)}</p>
-    <ul class="perks">${perks.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <ul class="perks">${p.perks.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${/^https:\/\/(buy|checkout)\.stripe\.com\//.test(p.link) ? `<a class="btn ${p.best ? 'btn-main' : 'btn-blue'}" href="${esc(p.link)}">Choisir ${esc(p.name)}</a>` : `<button class="btn ${p.best ? 'btn-main' : 'btn-blue'}" type="button" data-plan="${esc(p.id)}">Choisir ${esc(p.name)}</button>`}
   </article>`).join('');
   $('#payMsg').textContent = '';
@@ -2318,7 +2354,7 @@ $('#payOk').addEventListener('change', () => { $('.consent').classList.remove('n
 (function () {
   const u = new URL(location.href), pl = VR.PLANS.find(p => p.id === u.searchParams.get('paye'));
   const sid = u.searchParams.get('session_id');
-  const refresh = () => { if (!$('#app').hidden) renderList(false); };
+  const refresh = accessChanged;
   const clean = () => { u.searchParams.delete('paye'); u.searchParams.delete('session_id'); history.replaceState(null, '', u.pathname + u.search + location.hash); };
   // Paiement à vérifier : l'adresse garde la session jusqu'à la réponse, pour que recharger la page réessaie vraiment
   if (!(VR.API && sid) && (u.searchParams.has('paye') || sid)) clean();

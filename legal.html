@@ -75,7 +75,7 @@ p,li{color:#d7e1fb}
       <h3>1. Objet</h3>
       <p>Les présentes conditions régissent l'abonnement au service en ligne Novazone, qui permet de repérer des commerces sans site internet à partir de données publiques, de générer des maquettes de sites et de suivre sa prospection. Souscrire un abonnement vaut acceptation de ces conditions.</p>
       <h3>2. Plan gratuit et formules payantes</h3>
-      <p>Le plan gratuit permet de répondre au questionnaire, d'obtenir un plan personnalisé et de consulter un nombre limité de commerces par ville. Les formules payantes donnent accès à l'ensemble des commerces repérés et des fonctions, pour la durée choisie :</p>
+      <p>Le plan gratuit permet de répondre au questionnaire, d'obtenir un plan personnalisé et de consulter un nombre limité de commerces dans une seule ville, avec la maquette verrouillée. Les formules payantes débloquent ce qui suit, pour la durée choisie :</p>
       <ul id="plans-list"></ul>
       <p>Prix en euros, TVA non applicable, art. 293 B du CGI. Les prix peuvent évoluer ; un changement ne s'applique jamais à une période déjà payée.</p>
       <h3>3. Paiement et renouvellement</h3>
@@ -122,7 +122,7 @@ p,li{color:#d7e1fb}
   </main>
   <p class="muted" style="padding:6px 0 40px">Novazone · Aucun revenu garanti.</p>
 </div>
-<script src="trades.js?v=21"></script>
+<script src="trades.js?v=22"></script>
 <script>
 (function () {
   const L = window.VR.LEGAL, esc = window.VR.esc;
@@ -133,7 +133,7 @@ p,li{color:#d7e1fb}
     else el.textContent = v;
   });
   const eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
-  document.getElementById('plans-list').innerHTML = window.VR.PLANS.map(p => `<li><b>${esc(p.name)}</b> : ${esc(eur(p.price))} ${esc(p.per)}</li>`).join('');
+  document.getElementById('plans-list').innerHTML = window.VR.PLANS.map(p => `<li><b>${esc(p.name)}</b> : ${esc(eur(p.price))} ${esc(p.per)}. ${esc(p.perks.join(' ; '))}.</li>`).join('');
 })();
 </script>
 </body>

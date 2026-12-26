@@ -20,4 +20,7 @@ assert.equal(s, 200); assert.equal(d.active, false); assert.equal(d.unverified, 
 [s, d] = await call('h.nosub.s'); assert.equal(s, 200); assert.equal(d.active, false); assert.equal(d.key, undefined);
 [s] = await call('h.fake.s'); assert.equal(s, 401);
 [s] = await call('pas un jeton'); assert.equal(s, 400);
+// deux abonnements actifs : la formule la plus complète gagne, même si elle finit avant
+globalThis.fetch = async url => url.includes('lookup') ? new Response(JSON.stringify({ users: [U.good] })) : new Response(JSON.stringify(url.includes('customers?') ? { data: [{ id: 'cus_MOI111' }] } : { data: ['price_1UoTjj1slgh3nGtxa6i8LPHB', 'price_1UoTgC1slgh3nGtxccf26qFt'].map((id, i) => ({ status: 'active', items: { data: [{ price: { id }, current_period_end: now + 1e5 * (i + 1) }] } })) }));
+[s, d] = await call('h.good.s'); assert.equal(d.plan, 'annee');
 console.log('account tests OK');

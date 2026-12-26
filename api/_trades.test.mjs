@@ -29,4 +29,13 @@ assert.ok(VR.demoUrl(simple).length < 0.6 * ('https://novazone-pi.vercel.app/dem
 assert.equal(VR.shopOf({ n: 'Le Gaïa', t: 'cafe', c: 'Roanne' }).g.length, 7);
 assert.equal(VR.shopOf({ n: 'Gaïa', t: 'cafe', c: 'Lyon' }).g.length, 0);
 assert.equal(VR.shopOf({ n: 'Gaïa', t: 'coiffeur', c: 'Roanne' }).g.length, 0);
+// Villes : 1 au total en gratuit, 5 nouvelles par mois en Éclaireur, une ville déjà ouverte reste ouverte
+const A = VR.ACCESS, auj = new Date(2026, 5, 15).getTime(), avant = new Date(2026, 4, 30).getTime(), seen = (n, ts) => Array.from({ length: n }, (_, i) => ({ id: ts + '-' + i, ts }));
+assert.equal(VR.cityAllowed('a', [], A.free, auj), true);
+assert.equal(VR.cityAllowed('a', seen(1, avant), A.free, auj), false);
+assert.equal(VR.cityAllowed(avant + '-0', seen(1, avant), A.free, auj), true);
+assert.equal(VR.cityAllowed('a', seen(4, auj), A.mois, auj), true);
+assert.equal(VR.cityAllowed('a', seen(5, auj), A.mois, auj), false);
+assert.equal(VR.cityAllowed('a', seen(9, avant), A.mois, auj), true);
+assert.equal(VR.cityAllowed('a', seen(99, auj), A.annee, auj), true);
 console.log('trades tests OK');

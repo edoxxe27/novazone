@@ -68,7 +68,7 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
   <main id="main"></main>
   <p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton plan est enregistré sur cet appareil. Aucun revenu n'est garanti : ton plan est une estimation, et le montant « encaissé » vient des commerces que tu as passés en « Signé » sur la carte.</p>
 </div>
-<script src="trades.js?v=21"></script>
+<script src="trades.js?v=22"></script>
 <script>
 (function () {
 'use strict';
@@ -101,7 +101,7 @@ const ROAD = [
 function subCard() {
   const pro = VR.proStatus(), proPlan = pro && VR.PLANS.find(p => p.id === pro.plan);
   return `<section class="card"><p class="kick">Abonnement</p>
-    <p>${pro ? `Formule <b>${esc(proPlan ? proPlan.name : pro.plan)}</b> active jusqu’au ${esc(new Date(pro.until).toLocaleDateString('fr-FR'))}.` : `Plan gratuit : ${VR.FREE_LIMIT} commerces débloqués par ville.`}</p>
+    <p>${pro ? `Formule <b>${esc(proPlan ? proPlan.name : pro.plan)}</b> active jusqu’au ${esc(new Date(pro.until).toLocaleDateString('fr-FR'))}.` : `Plan gratuit : 1 ville et ${VR.FREE_LIMIT} commerces, maquettes verrouillées.`}</p>
     <div class="row"><a class="btn ${pro ? 'btn-ghost' : 'btn-main'}" href="index.html#tarifs">${pro ? 'Voir les formules' : 'Débloquer toute ma ville'}</a>
     ${/^https:\/\/billing\.stripe\.com\//.test(VR.PORTAL) ? `<a class="btn btn-ghost" href="${esc(VR.PORTAL)}" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a>` : (VR.LEGAL.email ? `<a class="btn btn-ghost" href="mailto:${esc(VR.LEGAL.email)}?subject=${encodeURIComponent('Résilier mon abonnement Novazone')}">Gérer ou résilier mon abonnement</a>` : '')}</div>
     <p class="fine">Pour résilier, utilise ce bouton ou le lien « Gérer l’abonnement » des e-mails de Stripe. La résiliation prend effet à la fin de la période déjà payée.</p>
@@ -140,8 +140,8 @@ function docsCard() {
   </section>`;
 }
 // Sauvegarde : toutes les clés vr_ sauf l'abonnement (vr_key/vr_pro, vérifiés par appareil),
-// la liste gratuite par ville (sinon on pourrait choisir ses commerces gratuits) et le suffixe d'appareil des devis.
-const NO_BACKUP = /^vr_(key|pro|free_.*|devis_dev)$/;
+// les villes ouvertes et la liste gratuite par ville (sinon on pourrait les choisir à nouveau) et le suffixe d'appareil des devis.
+const NO_BACKUP = /^vr_(key|pro|free_.*|cities|devis_dev)$/;
 const BK_OK = k => /^vr_[a-z0-9_]+$/.test(k) && !NO_BACKUP.test(k);
 function backupRow() {
   return `<div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" id="bkSave">💾 Sauvegarder mes données</button>
