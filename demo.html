@@ -759,5 +759,21 @@ body.editing .H0 .hero,body.editing.H0 .hero{margin-top:0}
   });
 })();
 </script>
+<script>
+// Un mot long (« Boulangerie ») ne doit pas être coupé : on réduit le titre jusqu'à ce qu'il tienne
+function fitTitle() {
+  const h = document.querySelector('.hero h1'); if (!h) return;
+  h.style.fontSize = h.style.maxWidth = '';
+  const c = h.cloneNode(true); // même style, mais aussi étroit que son mot le plus long
+  c.removeAttribute('data-k'); c.setAttribute('aria-hidden', 'true');
+  c.style.cssText = 'position:absolute;visibility:hidden;width:min-content;max-width:none;overflow-wrap:normal';
+  h.after(c); const word = c.getBoundingClientRect().width; c.remove();
+  if (word <= h.clientWidth) return;
+  h.style.maxWidth = 'none';
+  const room = Math.min(h.clientWidth, document.documentElement.clientWidth - 40);
+  if (word > room) h.style.fontSize = Math.max(22, Math.floor(parseFloat(getComputedStyle(h).fontSize) * room / word) - 1) + 'px';
+}
+fitTitle(); if (document.fonts) { document.fonts.ready.then(fitTitle); document.fonts.addEventListener('loadingdone', fitTitle); } addEventListener('load', fitTitle); addEventListener('resize', fitTitle);
+</script>
 </body>
 </html>
