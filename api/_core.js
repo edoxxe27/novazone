@@ -7,6 +7,9 @@
 // POST /api/google {credential} → connexion Google : retrouve l'abonnement payé avec la même adresse e-mail
 //   (variable GOOGLE_CLIENT_ID, et la clé Stripe doit aussi pouvoir lire les Customers)
 
+// POST /api/account {idToken} → même chose pour un compte e-mail + mot de passe (Firebase), si l'adresse est confirmée
+
+const FIREBASE_KEY = ''; // clé web publique du projet Firebase, la même que FB_KEY dans trades.js
 const ORIGINS = ['https://edoxxe27.github.io', 'https://novazone-pi.vercel.app'];
 const PRICES = { // prix Stripe → formule du site
   price_1UoTgC1slgh3nGtxccf26qFt: 'mois',
@@ -51,6 +54,18 @@ async function subStatus(env, cus) {
   return best ? { active: true, plan: best.plan, until: best.end * 1000, cancel: best.cancel } : { active: false };
 }
 
+// L'abonnement payé avec cette adresse, qui doit déjà être vérifiée par l'appelant
+async function byEmail(env, email, secret) {
+  // shortcut: Stripe compare les e-mails à la lettre près ; un client qui a payé avec des majuscules n'est pas retrouvé
+  const list = await stripe(env, 'customers?limit=20&email=' + encodeURIComponent(email));
+  let best = null;
+  for (const c of list.data || []) {
+    const st = await subStatus(env, c.id);
+    if (st.active && (!best || st.until > best.st.until)) best = { cus: c.id, st };
+  }
+  return best ? { key: await makeKey(best.cus, secret), email, ...best.st } : { active: false, email };
+}
+
 export async function handle(req, env, route) {
   const origin = req.headers.get('Origin') || '';
   const cors = {
@@ -90,16 +105,19 @@ export async function handle(req, env, route) {
       const ok = r.ok && g.aud === env.GOOGLE_CLIENT_ID && ['accounts.google.com', 'https://accounts.google.com'].includes(g.iss)
         && String(g.email_verified) === 'true' && +g.exp * 1000 > Date.now() && typeof g.email === 'string';
       if (!ok) return out({ error: 'token' }, 401);
-      const email = g.email.toLowerCase();
-      // shortcut: Stripe compare les e-mails à la lettre près ; un client qui a payé avec des majuscules n'est pas retrouvé
-      const list = await stripe(env, 'customers?limit=20&email=' + encodeURIComponent(email));
-      let best = null;
-      for (const c of list.data || []) {
-        const st = await subStatus(env, c.id);
-        if (st.active && (!best || st.until > best.st.until)) best = { cus: c.id, st };
-      }
-      if (!best) return out({ active: false, email });
-      return out({ key: await makeKey(best.cus, secret), email, ...best.st });
+      return out(await byEmail(env, g.email.toLowerCase(), secret));
+    }
+    if (route === 'account') {
+      const key = env.FIREBASE_KEY || FIREBASE_KEY, t = String(body.idToken || '');
+      if (!key) return out({ error: 'config' }, 500);
+      if (t.length > 4096 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(t)) return out({ error: 'token' }, 400);
+      const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + key, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: t }) });
+      const u = ((await r.json().catch(() => ({}))).users || [])[0];
+      if (!r.ok || !u || typeof u.email !== 'string') return out({ error: 'token' }, 401);
+      const email = u.email.toLowerCase();
+      // sans confirmation, n'importe qui pourrait s'inscrire avec l'adresse d'un abonné et prendre son accès
+      if (u.emailVerified !== true) return out({ active: false, email, unverified: true });
+      return out(await byEmail(env, email, secret));
     }
     return out({ error: 'route' }, 404);
   } catch (e) {

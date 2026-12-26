@@ -99,7 +99,7 @@ p,li{color:#d7e1fb}
     <section id="confidentialite" aria-labelledby="h-conf">
       <h2 id="h-conf">Politique de confidentialité</h2>
       <h3>Ce qui reste sur ton appareil</h3>
-      <p>Novazone n'a pas de compte utilisateur et ne conserve aucune donnée sur un serveur. Pour vérifier un abonnement, ton navigateur envoie ta clé d'accès à notre petit serveur de vérification (hébergé par Vercel), qui interroge Stripe et ne garde rien. Si tu choisis « Se connecter avec Google », Google nous transmet ton adresse e-mail : le serveur s'en sert seulement pour retrouver chez Stripe l'abonnement payé avec cette adresse, puis l'oublie. Si tu envoies tes mails de prospection avec Gmail, ton navigateur les envoie directement à Google avec ton accord ; l'autorisation reste en mémoire pendant ta visite et rien ne passe par notre serveur. Tes réponses au questionnaire, ton plan, ton journal, le statut de tes prospects, les textes modifiés et l'état de ton abonnement sont enregistrés uniquement dans le stockage local de ton navigateur. Tu peux effacer ton plan depuis « Mon plan », et tout effacer en vidant les données du site dans ton navigateur.</p>
+      <p>Notre serveur ne conserve ni ton plan, ni tes prospects, ni tes documents. Pour vérifier un abonnement, ton navigateur envoie ta clé d'accès à notre petit serveur de vérification (hébergé par Vercel), qui interroge Stripe et ne garde rien. Si tu choisis « Se connecter avec Google », Google nous transmet ton adresse e-mail : le serveur s'en sert seulement pour retrouver chez Stripe l'abonnement payé avec cette adresse, puis l'oublie. Si tu envoies tes mails de prospection avec Gmail, ton navigateur les envoie directement à Google avec ton accord ; l'autorisation reste en mémoire pendant ta visite et rien ne passe par notre serveur. Tes réponses au questionnaire, ton plan, ton journal, le statut de tes prospects, les textes modifiés et l'état de ton abonnement sont enregistrés uniquement dans le stockage local de ton navigateur. Tu peux effacer ton plan depuis « Mon plan », et tout effacer en vidant les données du site dans ton navigateur.</p>
       <h3 id="google">Données de ton compte Google</h3>
       <p>Novazone ne demande un accès à Google que si tu choisis de l'utiliser :</p>
       <ul>
@@ -109,6 +109,8 @@ p,li{color:#d7e1fb}
       <p>Ces données ne sont ni vendues, ni utilisées pour de la publicité, ni utilisées pour entraîner une intelligence artificielle, et personne chez Novazone ne lit tes mails. L'adresse e-mail est seulement transmise à Stripe pour retrouver ton abonnement. Tu peux retirer l'accès à tout moment dans les <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">autorisations de ton compte Google</a>.</p>
       <p>L'utilisation par Novazone des informations reçues des API Google respecte les <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">règles de Google sur les données utilisateur</a>, y compris les exigences d'utilisation limitée.</p>
       <p lang="en">Novazone's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+      <h3 id="compte">Compte avec e-mail et mot de passe</h3>
+      <p>Si tu crées un compte avec un e-mail et un mot de passe, ils sont gérés par Firebase Authentication, un service de Google. Firebase garde ton adresse e-mail, une version chiffrée de ton mot de passe et les dates de création et de dernière connexion, jusqu'à la suppression du compte. Nous voyons ton adresse et ces dates, jamais ton mot de passe. Google peut traiter ces données hors de l'Union européenne. Pour supprimer ton compte, écris à <span data-l="email"></span>.</p>
       <h3>Paiement</h3>
       <p>Les paiements sont traités par Stripe, qui reçoit les informations nécessaires (adresse e-mail, moyen de paiement, pays). Stripe agit selon sa propre <a href="https://stripe.com/fr/privacy" target="_blank" rel="noopener">politique de confidentialité</a>. Nous recevons de Stripe le récapitulatif des paiements et des abonnements, conservé pour la comptabilité pendant la durée légale (10 ans).</p>
       <h3>Services tiers contactés par ton navigateur</h3>
@@ -120,7 +122,7 @@ p,li{color:#d7e1fb}
   </main>
   <p class="muted" style="padding:6px 0 40px">Novazone · Aucun revenu garanti.</p>
 </div>
-<script src="trades.js?v=19"></script>
+<script src="trades.js?v=20"></script>
 <script>
 (function () {
   const L = window.VR.LEGAL, esc = window.VR.esc;

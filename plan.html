@@ -68,7 +68,7 @@ textarea{font:inherit;color:var(--ink);background:#0a163d;border:1px solid var(-
   <main id="main"></main>
   <p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton plan est enregistré sur cet appareil. Aucun revenu n'est garanti : ton plan est une estimation, et le montant « encaissé » vient des commerces que tu as passés en « Signé » sur la carte.</p>
 </div>
-<script src="trades.js?v=19"></script>
+<script src="trades.js?v=20"></script>
 <script>
 (function () {
 'use strict';
@@ -107,7 +107,7 @@ function subCard() {
     <p class="fine">Pour résilier, utilise ce bouton ou le lien « Gérer l’abonnement » des e-mails de Stripe. La résiliation prend effet à la fin de la période déjà payée.</p>
     ${VR.API ? (pro && localStorage.getItem('vr_key') ? `<label class="fine" for="kOut" style="display:block;margin-top:14px">Ta clé d’accès : garde-la, elle débloque ton abonnement sur un autre appareil.</label>
     <div class="row"><input id="kOut" class="key" readonly value="${esc(localStorage.getItem('vr_key'))}"><button class="btn btn-ghost btn-sm" type="button" id="kCopy">Copier</button></div>`
-    : (VR.GOOGLE_ID ? `<div class="gsign"><p class="fine" style="margin:14px 0 8px">Déjà abonné ? Connecte-toi avec le compte Google de l’adresse utilisée pour payer : ton abonnement te suit sur tous tes appareils.</p><div id="gBtn"></div><p class="fine" id="gMsg" role="status"></p></div>` : '') +
+    : (VR.GOOGLE_ID ? `<div class="gsign"><p class="fine" style="margin:14px 0 8px">Déjà abonné ? Connecte-toi avec le compte Google de l’adresse utilisée pour payer : ton abonnement te suit sur tous tes appareils.</p><div id="gBtn"></div><p class="fine" id="gMsg" role="status"></p>${VR.FB_KEY ? '<a class="btn btn-ghost btn-sm" href="index.html#connexion">Se connecter avec un e-mail et un mot de passe</a>' : ''}</div>` : '') +
     `<form id="kForm" style="margin-top:14px"><label class="fine" for="kIn">Déjà abonné sur un autre appareil ? Colle ta clé d’accès :</label>
     <div class="row"><input id="kIn" class="key" required autocomplete="off" spellcheck="false" placeholder="cus_…"><button class="btn btn-main btn-sm" type="submit">Activer</button></div><p class="fine" id="kMsg" role="status"></p></form>`) : ''}
   </section>`;

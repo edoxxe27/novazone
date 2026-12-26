@@ -663,6 +663,8 @@
   const SITECHECK = 'https://novazone-pi.vercel.app/api/sitecheck';
   // Identifiant client Google (public) pour « Se connecter avec Google ». Vide = bouton caché.
   const GOOGLE_ID = '61112394781-ubnh7ve4866o46486665c8k4v0f8il0b.apps.googleusercontent.com';
+  // Clé web publique du projet Firebase (comptes e-mail + mot de passe). Vide = formulaire masqué. À recopier dans api/_core.js.
+  const FB_KEY = '';
   // Photos publiques du commerce (api/photos.js), demandées par la maquette elle-même : le lien reste court.
   const PHOTOS_API = 'https://novazone-pi.vercel.app/api/photos';
   // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.
@@ -687,6 +689,22 @@
     if (r.ok && r.d.key) { localStorage.setItem('vr_key', r.d.key); saveAccess(r.d); }
     return r;
   }
+  // Comptes e-mail + mot de passe : le mot de passe va directement à Firebase, jamais à notre serveur.
+  async function fbCall(action, body) {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + action + '?key=' + FB_KEY, { method: 'POST', headers: { 'content-type': 'application/json', 'X-Firebase-Locale': 'fr' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(String(d.error && d.error.message || 'ERREUR').split(' ')[0]);
+    return d;
+  }
+  async function mailAccess(email, password, isNew) {
+    const u = await fbCall(isNew ? 'signUp' : 'signInWithPassword', { email, password, returnSecureToken: true });
+    localStorage.setItem('vr_gmail', u.email);
+    const r = await apiCall('/account', { idToken: u.idToken }).catch(() => ({ ok: false, d: {} })); // le compte existe déjà : une panne ici ne bloque pas l'inscription
+    if (r.ok && r.d.key) { localStorage.setItem('vr_key', r.d.key); saveAccess(r.d); }
+    const sent = r.d.unverified || isNew ? await fbCall('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: u.idToken }).then(() => true, () => false) : false;
+    return { active: !!r.d.active, unverified: !!r.d.unverified || isNew, sent };
+  }
+  const mailReset = email => fbCall('sendOobCode', { requestType: 'PASSWORD_RESET', email });
   // Connexion Google : le serveur retrouve l'abonnement payé avec la même adresse e-mail.
   async function googleAccess(credential) {
     const r = await apiCall('/google', { credential });
@@ -704,6 +722,6 @@
     return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, googleAccess, GOOGLE_ID, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, googleAccess, GOOGLE_ID, FB_KEY, mailAccess, mailReset, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

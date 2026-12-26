@@ -402,6 +402,8 @@ dialog.pv{width:min(1100px,calc(100vw - 16px));height:calc(100dvh - 16px);max-he
 .opts{display:grid;gap:8px}
 .signup{display:grid;gap:12px;padding:20px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.03);text-align:center}
 .signup p{margin:0}.signup .btn{width:100%}#suBtn{min-height:44px;display:grid;justify-content:center;justify-items:center;grid-template-columns:100%;color-scheme:light}#suMsg:empty{display:none}
+.signup form{display:grid;gap:12px}.signup .field{text-align:left;margin:0}.signup input{width:100%}
+.sulink{min-height:44px;padding:0 8px;border:0;background:none;color:var(--yellow);font:600 .95rem var(--fb);cursor:pointer;text-decoration:underline}
 .signup .or{display:flex;align-items:center;gap:12px;color:var(--muted);text-transform:uppercase;font-size:.85rem}
 .signup .or::before,.signup .or::after{content:"";flex:1;height:1px;background:var(--line)}
 .opts button{min-height:56px;text-align:left;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:600 1rem var(--fb);cursor:pointer;transition:background .15s,border-color .15s}
@@ -753,7 +755,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=19"></script>
+<script src="trades.js?v=20"></script>
 <script>
 (function () {
 'use strict';
@@ -2160,7 +2162,8 @@ const QUIZ = [
 const quizDlg = $('#quizDlg');
 const gMail = () => { try { return localStorage.getItem('vr_gmail') || ''; } catch (e) { return ''; } }; // texte brut, pas du JSON
 let qStep = 0, qAns = {}, qSteps = QUIZ;
-function openQuiz() { qAns = Object.assign({}, LS.get('vr_plan', {})); qStep = 0; qSteps = QUIZ.filter(x => !x.signup || (VR.GOOGLE_ID && !gMail())); renderQuiz(); openDlg(quizDlg); }
+function openQuiz() { qAns = Object.assign({}, LS.get('vr_plan', {})); qStep = 0; suNew = true; suSolo = false; qSteps = QUIZ.filter(x => !x.signup || (VR.GOOGLE_ID && !gMail())); renderQuiz(); openDlg(quizDlg); }
+function openLogin() { qStep = 0; suNew = false; suSolo = true; qSteps = QUIZ.filter(x => x.signup); renderQuiz(); openDlg(quizDlg); }
 function renderQuiz() {
   const body = $('#qBody');
   $('#qBar').style.width = Math.round(qStep / qSteps.length * 100) + '%';
@@ -2176,41 +2179,75 @@ function renderQuiz() {
 }
 $('#qBody').addEventListener('click', e => {
   if (e.target.closest('[data-qback]')) { qStep--; renderQuiz(); return; }
+  if (e.target.closest('#suSwap')) { suNew = !suNew; renderQuiz(); $('#suMail').focus(); return; }
+  if (e.target.closest('#suReset')) return onMailReset();
   if (e.target.closest('[data-qnext]')) { qStep++; renderQuiz(); return; }
   const o = e.target.closest('.opts button'); if (!o) return;
   qAns[qSteps[qStep].k] = o.dataset.v; qStep++; renderQuiz();
 });
 $('#qBody').addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.id === 'suForm') return onMailForm();
   const v = $('#qIn').value.trim(); if (!v) return;
   qAns[qSteps[qStep].k] = v; qStep++; renderQuiz();
 });
 // Inscription avec Google : l'adresse vérifiée reste sur l'appareil et retrouve un abonnement déjà payé
+let suNew = true, suSolo = false; // créer un compte ou se connecter ; suSolo : ouvert seul, sans le questionnaire
 function renderSignup(back) {
-  const mail = gMail();
-  $('#qBody').innerHTML = `<p class="qn">Question ${qStep + 1} sur ${qSteps.length}</p><h3 id="qTitle">Crée ton compte gratuit</h3>
+  const mail = suSolo ? '' : gMail(), typed = $('#suMail') ? $('#suMail').value : '';
+  $('#qBody').innerHTML = `<p class="qn">${suSolo ? 'Mon compte' : `Question ${qStep + 1} sur ${qSteps.length}`}</p><h3 id="qTitle">${suNew ? 'Crée ton compte gratuit' : 'Connecte-toi'}</h3>
     <div class="signup">${mail
       ? `<p>Connecté avec <b>${esc(mail)}</b> ✓</p><button class="btn btn-main" type="button" data-qnext>Continuer →</button>`
-      : `<p>En 1 clic, sans mot de passe à retenir.</p><div id="suBtn"></div><p class="fine" id="suMsg" role="status"></p>
-        <p class="or"><span>ou</span></p><button class="btn btn-ghost" type="button" data-qnext>Continuer sans compte</button>
-        <p class="fine">Google nous transmet seulement ton nom, ta photo et ton adresse e-mail. <a href="legal.html#google" target="_blank" rel="noopener">Confidentialité</a></p>`}</div>
+      : `<div id="suBtn"></div><p class="fine" id="suMsg" role="status"></p>
+        <p class="or"><span>ou</span></p>${VR.FB_KEY ? `<form id="suForm">
+          <label class="field">E-mail<input id="suMail" type="email" required maxlength="120" autocomplete="email" placeholder="toi@exemple.com" value="${esc(typed)}"></label>
+          <label class="field">Mot de passe${suNew ? '<small>8 caractères minimum</small>' : ''}<input id="suPass" type="password" required ${suNew ? 'minlength="8"' : ''} maxlength="128" autocomplete="${suNew ? 'new-password' : 'current-password'}"></label>
+          ${suNew ? '' : '<button class="sulink" type="button" id="suReset">Mot de passe oublié ?</button>'}
+          <button class="btn btn-main" type="submit">${suNew ? 'Créer mon compte' : 'Se connecter'}</button>
+          <p>${suNew ? 'Déjà un compte ?' : 'Pas encore de compte ?'} <button class="sulink" type="button" id="suSwap">${suNew ? 'Se connecter' : 'Créer un compte'}</button></p>
+        </form>` : ''}${suSolo ? '' : `<button class="${VR.FB_KEY ? 'sulink' : 'btn btn-ghost'}" type="button" data-qnext>Continuer sans compte</button>`}
+        <p class="fine">Avec Google, nous recevons seulement ton nom, ta photo et ton adresse e-mail. <a href="legal.html#confidentialite" target="_blank" rel="noopener">Confidentialité</a></p>`}</div>
     <div class="qnav">${back}</div>`;
   if (mail) return;
   loadGsi().then(() => {
     const box = $('#suBtn'); if (!box) return;
     google.accounts.id.initialize({ client_id: VR.GOOGLE_ID, callback: onSignup, ux_mode: 'popup' });
     google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'fr', width: Math.min(400, box.clientWidth || 300) });
-  }).catch(() => { const m = $('#suMsg'); if (m) m.textContent = 'Google ne répond pas. Tu peux continuer sans compte.'; });
+  }).catch(() => suSay('Google ne répond pas pour le moment.'));
+}
+const suSay = t => { const m = $('#suMsg'); if (m) m.textContent = t; };
+function suDone(active) {
+  if (active && !$('#app').hidden) renderList(false);
+  if (!$('#suBtn')) return; // la personne a déjà quitté cette étape
+  if (suSolo) { location.href = 'plan.html'; return; }
+  qStep++; renderQuiz();
+}
+const SU_ERR = {
+  EMAIL_EXISTS: 'Un compte existe déjà avec cet e-mail. Clique sur « Se connecter ».', WEAK_PASSWORD: 'Choisis un mot de passe plus long.', PASSWORD_DOES_NOT_MEET_REQUIREMENTS: 'Choisis un mot de passe plus solide.',
+  INVALID_LOGIN_CREDENTIALS: 'E-mail ou mot de passe incorrect.', INVALID_PASSWORD: 'E-mail ou mot de passe incorrect.', EMAIL_NOT_FOUND: 'E-mail ou mot de passe incorrect.',
+  INVALID_EMAIL: 'Cette adresse e-mail ne semble pas valide.', USER_DISABLED: 'Ce compte est désactivé.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Trop d’essais. Réessaie dans quelques minutes.'
+};
+const suFail = e => suSay(SU_ERR[e.message] || 'Connexion impossible, réessaie.');
+function onMailForm() {
+  const b = $('#suForm [type=submit]'); if (b.disabled) return;
+  b.disabled = true; suSay('Connexion…');
+  VR.mailAccess($('#suMail').value.trim(), $('#suPass').value, suNew).then(r => {
+    toast(r.active ? 'Connecté ✓ Ton abonnement est retrouvé' : r.sent ? 'Compte connecté ✓ Clique sur le lien reçu par e-mail pour confirmer ton adresse' : 'Compte connecté ✓');
+    suDone(r.active);
+  }).catch(e => { b.disabled = false; suFail(e); });
+}
+function onMailReset() {
+  const m = $('#suMail'); if (!m.reportValidity()) return;
+  suSay('Envoi…');
+  VR.mailReset(m.value.trim()).then(() => suSay('Si un compte existe, tu vas recevoir un e-mail pour changer ton mot de passe. Regarde aussi les spams.')).catch(e => e.message === 'EMAIL_NOT_FOUND' ? suSay('Si un compte existe, tu vas recevoir un e-mail pour changer ton mot de passe. Regarde aussi les spams.') : suFail(e));
 }
 function onSignup(resp) {
-  const say = t => { const m = $('#suMsg'); if (m) m.textContent = t; };
-  say('Connexion…');
+  suSay('Connexion…');
   VR.googleAccess(resp.credential).then(r => {
-    if (!r.ok) return say('Connexion impossible. Réessaie ou continue sans compte.');
+    if (!r.ok) return suSay('Connexion impossible, réessaie.');
     toast(r.d.active ? 'Connecté ✓ Ton abonnement est retrouvé' : 'Compte connecté ✓');
-    if (r.d.active && !$('#app').hidden) renderList(false);
-    if ($('#suBtn')) { qStep++; renderQuiz(); } // sinon la personne a déjà quitté cette étape
-  }).catch(() => say('Connexion impossible. Réessaie ou continue sans compte.'));
+    suDone(r.d.active);
+  }).catch(() => suSay('Connexion impossible, réessaie.'));
 }
 function renderPlanResult() {
   qAns.ts = Date.now(); LS.set('vr_plan', qAns); updateResume();
@@ -2288,9 +2325,9 @@ $('#payOk').addEventListener('change', () => { $('.consent').classList.remove('n
     VR.checkAccess().then(r => { if (r) refresh(); }).catch(() => {});
   }
   const h = location.hash;
-  if (h === '#tarifs' || h === '#plan') {
+  if (h === '#tarifs' || h === '#plan' || h === '#connexion') {
     history.replaceState(null, '', location.pathname + location.search); // pas de réouverture au retour arrière
-    h === '#tarifs' ? openPay() : openQuiz();
+    h === '#tarifs' ? openPay() : h === '#connexion' ? openLogin() : openQuiz();
   } else if (h.startsWith('#p=')) {
     history.replaceState(null, '', location.pathname + location.search);
     let id = ''; try { id = decodeURIComponent(h.slice(3)); } catch (e) {}
