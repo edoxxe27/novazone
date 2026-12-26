@@ -251,8 +251,10 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 .fnote{margin-top:12px;align-items:flex-start}.fnote textarea{min-height:76px}
 .verif .row>*{flex:0 1 auto}
 
-.toast{position:fixed;z-index:2000;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--night);font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.25s ease;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast{position:fixed;z-index:2000;inset:auto auto 24px 50%;margin:0;border:0;width:max-content;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--night);font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.25s ease;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:var(--green);font-size:1.05rem;padding:16px 22px}
+.sentok{margin:0;padding:12px 16px;border-radius:12px;border:1px solid var(--green);background:rgba(52,211,153,.12);font-weight:600;overflow-wrap:anywhere}.sentok:empty{display:none}
 
 @media (max-width:699px){.counter{padding:10px 12px}.counter .big{font-size:2.4rem}.counter .lbl{margin:2px 0 6px;font-size:.9rem}.pill[data-pt]{display:none}}
 /* ===== Couche « station orbitale » ===== */
@@ -752,7 +754,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
   </form>
 </div></dialog>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="trades.js?v=21"></script>
@@ -814,9 +816,11 @@ async function fetchT(url, opts = {}, ms = 15000) {
   finally { clearTimeout(t); }
 }
 let toastT;
-function toast(msg) {
-  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+function toast(msg, ok) {
+  const el = $('#toast');
+  if (el.showPopover) { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } // repasse au-dessus de la fenêtre ouverte
+  el.textContent = msg; el.classList.toggle('ok', !!ok); el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ok ? 5000 : 2600);
 }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; }
@@ -1866,7 +1870,8 @@ function renderPanel() {
     <div class="row" style="margin-top:10px">
       <button class="btn btn-main" id="copyScript" type="button">📋 Copier le texte</button>
       ${isEmail ? `<button class="btn btn-ghost" id="mEdit" type="button" aria-pressed="false">✏️ Modifier le mail</button>
-      <button class="btn btn-main btn-send" id="mSend" type="button">✉️ Envoyer le mail</button>` : ''}
+      <button class="btn btn-main btn-send" id="mSend" type="button">✉️ Envoyer le mail</button>
+      <p class="sentok" id="mSent" role="status">${sentLine(fItem)}</p>` : ''}
       ${fTab === 'phone' && fItem.phone ? `<a class="btn btn-ghost" href="${esc(smsHref(fItem))}">💬 Envoyer le lien par SMS</a>` : ''}
       ${fTab === 'insta' ? [[fItem.ig, 'instagram.com', '📷 Ouvrir son Instagram'], [fItem.fb, 'facebook.com', '👍 Ouvrir son Facebook']].filter(x => x[0])
         .map(([v, host, label]) => `<a class="btn btn-ghost" href="${esc(socialUrl(v, host))}" target="_blank" rel="noopener">${label}</a>`).join('') : ''}
@@ -1906,8 +1911,9 @@ function renderPanel() {
       if (cfg.via === 'gmail' && VR.GOOGLE_ID) { // envoi direct, sans ouvrir Gmail
         btn.disabled = true; btn.textContent = '⏳ Envoi…';
         gmailSend(cfg.from, to, subject, body).then(() => {
-          sent(); toast('Mail envoyé à ' + to + ' ✓');
           const m = LS.get('vr_sent', {}); m[it.id] = Date.now(); LS.set('vr_sent', m);
+          sent(); toast('✅ Mail bien envoyé à ' + to, true);
+          if (fItem === it && $('#mSent')) $('#mSent').textContent = sentLine(it);
         }, e => toast(e && e.message ? e.message : 'Envoi impossible, réessaie.')).finally(() => { btn.disabled = false; btn.textContent = '✉️ Envoyer le mail'; });
         return;
       }
@@ -1923,6 +1929,11 @@ function renderPanel() {
   $('#copyScript').addEventListener('click', async () => toast(await copyText(ta.value) ? 'Texte copié ✓' : 'Copie impossible'));
 }
 
+// Trace du dernier envoi direct à ce commerce
+function sentLine(it) {
+  const t = LS.get('vr_sent', {})[it.id];
+  return t > 0 ? '✅ Mail envoyé le ' + new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+}
 // E-mail du commerce : celui que tu as tapé pour lui, sinon celui de la carte
 function mailOf(it) {
   const m = LS.get('vr_mails', {})[it.id];
