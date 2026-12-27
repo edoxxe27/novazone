@@ -638,7 +638,7 @@
     adresse: '5 boulevard Charles Gallet, 42120 Le Coteau, France',          // adresse de domiciliation
     email: 'rayan42of@gmail.com',            // e-mail de contact affiché publiquement
     mediateur: '',        // nom et site du médiateur de la consommation choisi
-    maj: '25 décembre 2026'
+    maj: '27 décembre 2026'
   };
   // Lien du portail client Stripe (Paramètres > Facturation > Portail client > lien de connexion), pour gérer ou résilier.
   const PORTAL = 'https://billing.stripe.com/p/login/14A14fgXP4ah72deFZb7y00';
@@ -650,6 +650,9 @@
     annee: { cities: Infinity, mails: 50, mock: true, devis: true, invoice: true, chance: true, csv: true }
   };
   const access = () => ACCESS[(proStatus() || {}).plan] || ACCESS.free;
+  // Maquette offerte au plan gratuit : une seule, celle du commerce choisi (vr_gift), qui reste ouverte ensuite.
+  const gift = () => { try { return JSON.parse(localStorage.getItem('vr_gift') || 'null'); } catch (e) { return null; } };
+  const mockOpen = id => !!access().mock || (id != null && gift() === id);
   // Une ville déjà ouverte le reste ; seule une nouvelle ville est décomptée.
   function cityAllowed(id, seen, plan, now) {
     if (seen.some(c => c.id === id)) return true;
@@ -681,6 +684,16 @@
   const FB_KEY = 'AIzaSyDNATFzq9RjSdVb3wFgz_QmV4NPgrXnu-c';
   // Photos publiques du commerce (api/photos.js), demandées par la maquette elle-même : le lien reste court.
   const PHOTOS_API = 'https://novazone-pi.vercel.app/api/photos';
+  // Compteur de visites sans cookies (Vercel Web Analytics, à activer dans le tableau de bord). Les étapes sont comptées comme des pages
+  // /etape/… : les événements personnalisés sont payants. Pas sur demo.html : les maquettes sont ouvertes par les commerçants.
+  const counted = !!g.document && location.hostname === new URL(API).hostname && !/\/demo(\.html)?$/.test(location.pathname)
+    && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl;
+  const count = step => { if (counted) g.va('pageview', { path: '/etape/' + step }); };
+  if (counted) {
+    g.va = g.va || function () { (g.vaq = g.vaq || []).push(arguments); };
+    g.va('beforeSend', e => Object.assign({}, e, { url: e.url.split(/[?#]/)[0] })); // jamais l'identifiant de paiement ni le commerce ouvert
+    const s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s);
+  }
   // shortcut: le blocage reste dans le navigateur ; un développeur peut le contourner. Seule parade : faire le scan côté serveur.
   function proStatus() {
     try {
@@ -736,6 +749,6 @@
     return r;
   }
 
-  g.VR = { PLANS, FREE_LIMIT, ACCESS, access, cityAllowed, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, googleAccess, GOOGLE_ID, FB_KEY, mailAccess, mailReset, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
+  g.VR = { PLANS, FREE_LIMIT, ACCESS, access, gift, mockOpen, count, cityAllowed, LEGAL, PORTAL, API, SITECHECK, PHOTOS_API, claimAccess, checkAccess, googleAccess, GOOGLE_ID, FB_KEY, mailAccess, mailReset, planCalc, proStatus, PHOTOS, photoUrl, REVIEWS, REVIEW_NAMES, photoFromTags, shopOf, TRADES, tradeFromTags, encodeSite, demoUrl, decodeSite, parseOSMHours, telHref, save, esc, fillText, FR_DAYS,
     subLabel, featuresFromTags, FEATURES, hashStr, variantOf, paletteFor };
 })(typeof window !== 'undefined' ? window : globalThis);

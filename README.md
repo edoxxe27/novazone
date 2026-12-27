@@ -23,7 +23,8 @@ Données © contributeurs OpenStreetMap (ODbL). Imagerie satellite © Esri.
 ## Plan gratuit et abonnement
 
 - **Questionnaire** (7 questions, dont « comment nous as-tu découverts ») → plan perso calculé (`VR.planCalc` dans `trades.js`).
-- **Plan gratuit** : 3 commerces débloqués par ville, les autres sont verrouillés.
+- **Plan gratuit** : 1 ville, 3 commerces débloqués et 1 maquette offerte (`vr_gift`), le reste est verrouillé.
+- **Compteur** : Vercel → projet → Analytics → Enable, puis redéployer. Pages `/etape/scan`, `/etape/maquette-offerte` et `/etape/payer`.
 - **Mon plan** (`plan.html`) : objectif, compteur du jour, feuille de route, journal.
 - **Formules** : `VR.PLANS` dans `trades.js`. Colle le lien Stripe Payment Link de chaque formule dans `link`, et règle la redirection après paiement sur `https://edoxxe27.github.io/novazone/index.html?paye=<id>`.
 - Limite : l'accès payant est vérifié dans le navigateur seulement. Pour un vrai SaaS, il faut des comptes et un webhook Stripe côté serveur.

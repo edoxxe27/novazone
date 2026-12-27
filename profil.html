@@ -74,7 +74,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 </div></header>
 <main class="wrap" id="main"></main>
 <footer class="wrap"><p class="fine" style="padding:10px 0 40px"><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgv">CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a><br>Ton profil est enregistré sur cet appareil.</p></footer>
-<script src="trades.js?v=22"></script>
+<script src="trades.js?v=23"></script>
 <script>
 (function () {
 'use strict';
@@ -100,7 +100,7 @@ function render() {
   <section class="card" aria-labelledby="subT">
     <div class="head"><h2 id="subT">Mon abonnement</h2><span class="badge${pro ? ' on' : ''}">${pro ? 'Actif' : 'Sans abonnement'}</span></div>
     <div class="tier">${pro ? esc(proPlan ? proPlan.name : 'Abonné') : 'Découverte'} <small>· ${pro ? 'jusqu’au ' + esc(new Date(pro.until).toLocaleDateString('fr-FR')) : 'gratuit'}</small></div>
-    <p class="lead">${pro ? `Ta formule débloque : ${esc((proPlan ? proPlan.perks : []).join(' · '))}.` : `Tu as 1 ville et ${VR.FREE_LIMIT} commerces, avec la maquette verrouillée. Choisis une formule pour débloquer la suite.`}</p>
+    <p class="lead">${pro ? `Ta formule débloque : ${esc((proPlan ? proPlan.perks : []).join(' · '))}.` : `Tu as 1 ville, ${VR.FREE_LIMIT} commerces et 1 maquette offerte. Choisis une formule pour débloquer la suite.`}</p>
     <div class="row">${pro ? (portal ? `<a class="btn btn-main" href="${esc(portal)}" target="_blank" rel="noopener">Gérer ou résilier</a>` : '') : '<a class="btn btn-main" href="#formules">Choisir une formule</a>'}</div>
     <ul class="checks">
       <li>Ton plan personnalisé pour ton objectif</li><li>La carte des commerces sans site</li>

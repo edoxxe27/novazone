@@ -38,4 +38,11 @@ assert.equal(VR.cityAllowed('a', seen(4, auj), A.mois, auj), true);
 assert.equal(VR.cityAllowed('a', seen(5, auj), A.mois, auj), false);
 assert.equal(VR.cityAllowed('a', seen(9, avant), A.mois, auj), true);
 assert.equal(VR.cityAllowed('a', seen(99, auj), A.annee, auj), true);
+// Maquette offerte : une seule, pour le commerce choisi ; une formule ouvre tout
+assert.equal(VR.mockOpen('n1'), false);
+s.vr_gift = '"n1"';
+assert.equal(VR.mockOpen('n1'), true);
+assert.equal(VR.mockOpen('n2'), false);
+s.vr_key = 'k'; s.vr_pro = JSON.stringify({ plan: 'mois', until: Date.now() + 1e6 });
+assert.equal(VR.mockOpen('n2'), true);
 console.log('trades tests OK');

@@ -99,6 +99,8 @@ a{color:#9cc1ff}
 
 /* ---------- Sections ---------- */
 section.s{padding:88px 0;position:relative}
+.film{display:grid;gap:28px;justify-items:center;align-items:center}.film video{display:block;width:min(100%,320px);height:auto;aspect-ratio:9/16;border-radius:26px;border:1px solid var(--line);background:#04112f}
+@media (min-width:860px){.film{grid-template-columns:1fr 340px;justify-items:start}}
 .kick{color:var(--yellow);text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:.78rem;margin:0 0 10px}
 h2.big{font-size:clamp(2rem,5vw,3.2rem);max-width:20ch}
 .lead{color:var(--muted);font-size:1.1rem;max-width:44rem}
@@ -492,6 +494,19 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
       </div>
     </section>
 
+    <section class="s" id="film" style="background:#04112f">
+      <div class="wrap film">
+        <div>
+          <p class="kick">Le film</p>
+          <h2>Novazone en 19 secondes</h2>
+          <p class="lead">Scanne une ville, choisis un commerce sans site, montre-lui le sien. Ta première maquette est offerte.</p>
+          <button class="btn btn-main js-scan" type="button">🎁 Créer ma maquette offerte</button>
+          <p class="fine">Commerces fictifs. Voix générée par IA.</p>
+        </div>
+        <video controls playsinline preload="none" poster="videos/film.jpg" width="720" height="1280" src="videos/film-web.mp4" aria-label="Film de présentation de Novazone, 19 secondes"></video>
+      </div>
+    </section>
+
     <section class="s" id="exemples" style="background:linear-gradient(180deg,#04112f,rgba(5,11,31,.45))">
       <div class="wrap">
         <p class="kick">19 exemples · commerces fictifs</p>
@@ -542,7 +557,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <div class="plans" id="homePlans"></div>
         <div class="faq" aria-label="Questions sur l’abonnement">
           <details><summary>Qu’est-ce que chaque formule comprend ?</summary><div class="a">
-            <p>Éclaireur : 5 villes par mois, les maquettes, les scripts et les devis. Prospecteur : toutes les villes, les prospects avec chance et les factures. Agence : la même chose, avec plus de mails par jour et l’export de tes listes. Sans formule, tu as 1 ville et <span class="js-free"></span> commerces, avec la maquette verrouillée.</p></div></details>
+            <p>Éclaireur : 5 villes par mois, les maquettes, les scripts et les devis. Prospecteur : toutes les villes, les prospects avec chance et les factures. Agence : la même chose, avec plus de mails par jour et l’export de tes listes. Sans formule, tu as 1 ville, <span class="js-free"></span> commerces et 1 maquette offerte.</p></div></details>
           <details><summary>Comment je paie ?</summary><div class="a">
             <p>Par carte bancaire (ou un autre moyen proposé), sur la page sécurisée de Stripe. On n’a jamais accès à tes données bancaires.</p></div></details>
           <details><summary>Je peux résilier quand je veux ?</summary><div class="a">
@@ -677,7 +692,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
   </div>
   <div class="fiche-grid">
     <div>
-      <div class="phone"><iframe id="fFrame" title="Aperçu de la maquette" loading="lazy"></iframe><div class="mlock" id="fLock" hidden><span class="mlock-i" aria-hidden="true">🔒</span><b>Maquette verrouillée</b><button class="btn btn-main js-pay" type="button">Déverrouiller la maquette</button></div></div>
+      <div class="phone"><iframe id="fFrame" title="Aperçu de la maquette" loading="lazy"></iframe><div class="mlock" id="fLock" hidden><span class="mlock-i" aria-hidden="true">🔒</span><b id="fLockT"></b><button class="btn btn-main" id="fGift" type="button">Voir ma maquette offerte</button><button class="btn btn-main js-pay" id="fUnlock" type="button">Déverrouiller la maquette</button></div></div>
       <div class="ftools">
         <button class="btn btn-main full" id="tCopy" type="button">🔗 Copier le lien</button>
         <button class="btn btn-ghost js-share" id="tShare" type="button" hidden>📤 Partager</button>
@@ -761,7 +776,7 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="trades.js?v=22"></script>
+<script src="trades.js?v=23"></script>
 <script>
 (function () {
 'use strict';
@@ -1282,6 +1297,7 @@ async function startScan(city) {
     else if (city.bbox && !cached.city) LS.set(key, Object.assign(cached, { city: { id: city.id, name: city.name, cc: city.cc || '', bbox: city.bbox, detail: city.detail || '' } }));
     setStatus(`Résultat en cache (scanné ${new Date(cached.ts).toLocaleDateString('fr-FR')}).`);
   } else {
+    VR.count('scan');
     setStatus(`Analyse des commerces de ${city.name}… (jusqu’à 1 minute pour une grande ville)`, true);
     try {
       const j = await overpass(buildQuery(city.id), setStatus);
@@ -1609,8 +1625,10 @@ async function detectFrameMode() {
   return frameMode;
 }
 async function loadPreview() {
-  const d = siteData(fItem), frame = $('#fFrame'), locked = !VR.access().mock;
-  $('#fLock').hidden = !locked; frame.inert = locked; // floutée, ni cliquable ni accessible au clavier
+  const d = siteData(fItem), frame = $('#fFrame'), locked = !VR.mockOpen(fItem.id), gift = !VR.gift();
+  $('#fLock').hidden = !locked; $('#fGift').hidden = !gift; $('#fUnlock').hidden = gift;
+  $('#fLock .mlock-i').textContent = gift ? '🎁' : '🔒'; $('#fLockT').textContent = gift ? 'Une maquette offerte, pour le commerce de ton choix' : 'Maquette verrouillée';
+  frame.inert = locked; // floutée, ni cliquable ni accessible au clavier
   const mode = await detectFrameMode();
   if (mode === 'srcdoc' && demoHtml) {
     const base = new URL('.', location.href).href;
@@ -1683,10 +1701,15 @@ $('#fDue').addEventListener('change', () => { saveNote(); if (current) { renderC
 
 // Plan gratuit : aucun outil de la maquette (lien, style, plein écran…) ne doit la montrer
 $('.ftools').addEventListener('click', e => {
-  if (VR.access().mock || !e.target.closest('button')) return;
-  e.stopPropagation(); openPay('La maquette se débloque avec une formule.');
+  if (VR.mockOpen(fItem.id) || !e.target.closest('button')) return;
+  e.stopPropagation();
+  if (VR.gift()) openPay('Ta maquette offerte est déjà utilisée.'); else toast('Ouvre d’abord ta maquette offerte 🎁');
 }, true);
-const mockLink = it => VR.access().mock ? demoUrl(siteData(it)) : '[🔒 Lien de la maquette : débloqué avec une formule]';
+$('#fGift').addEventListener('click', () => {
+  if (!LS.set('vr_gift', fItem.id)) { toast('Ton navigateur bloque l’enregistrement : impossible d’ouvrir la maquette'); return; }
+  VR.count('maquette-offerte'); loadPreview(); renderPanel(); $('#tCopy').focus();
+});
+const mockLink = it => VR.mockOpen(it.id) ? demoUrl(siteData(it)) : '[🔒 Lien de la maquette : débloqué avec une formule]';
 function saveSite(patch) {
   siteMap[fItem.id] = Object.assign({}, siteMap[fItem.id] || {}, patch);
   LS.set('vr_site', siteMap);
@@ -1899,7 +1922,7 @@ function renderPanel() {
       ${isEmail ? `<button class="btn btn-ghost" id="mEdit" type="button" aria-pressed="false">✏️ Modifier le mail</button>
       <button class="btn btn-main btn-send" id="mSend" type="button">✉️ Envoyer le mail</button>
       <p class="sentok" id="mSent" role="status">${sentLine(fItem)}</p>` : ''}
-      ${fTab === 'phone' && fItem.phone && VR.access().mock ? `<a class="btn btn-ghost" href="${esc(smsHref(fItem))}">💬 Envoyer le lien par SMS</a>` : ''}
+      ${fTab === 'phone' && fItem.phone && VR.mockOpen(fItem.id) ? `<a class="btn btn-ghost" href="${esc(smsHref(fItem))}">💬 Envoyer le lien par SMS</a>` : ''}
       ${fTab === 'insta' ? [[fItem.ig, 'instagram.com', '📷 Ouvrir son Instagram'], [fItem.fb, 'facebook.com', '👍 Ouvrir son Facebook']].filter(x => x[0])
         .map(([v, host, label]) => `<a class="btn btn-ghost" href="${esc(socialUrl(v, host))}" target="_blank" rel="noopener">${label}</a>`).join('') : ''}
     </div>`;
@@ -2322,7 +2345,7 @@ const payDlg = $('#payDlg');
 const planEur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €';
 // Section Tarifs de l'accueil : chaque bouton ouvre le dialogue (case des conditions obligatoire), jamais Stripe directement
 $$('.js-free').forEach(x => { x.textContent = VR.FREE_LIMIT; });
-$('#homePlansLead').textContent = `Gratuit : 1 ville, ${VR.FREE_LIMIT} commerces et leurs scripts. Une formule débloque les maquettes et tout le reste.`;
+$('#homePlansLead').textContent = `Gratuit : 1 ville, ${VR.FREE_LIMIT} commerces, leurs scripts et 1 maquette offerte. Une formule débloque tout le reste.`;
 $('#homePlans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Conseillé</span>' : ''}
   <h3>${esc(p.name)}</h3><div class="price">${planEur(p.price)} <small>${esc(p.per)}</small></div><p class="fine" style="margin:0 0 8px">${esc(p.note)}</p>
   <ul class="perks">${p.perks.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -2332,7 +2355,7 @@ function openPay(why) {
   const pro = VR.proStatus(), eur = planEur;
   $('#payLead').textContent = (why ? why + ' ' : '') + (pro
     ? `Ta formule ${(VR.PLANS.find(p => p.id === pro.plan) || {}).name || ''} est active jusqu’au ${new Date(pro.until).toLocaleDateString('fr-FR')}. Pour en changer, résilie d’abord l’ancienne dans « Mon plan » : sinon tu paierais les deux.`
-    : why ? '' : `Le plan gratuit te donne 1 ville et ${VR.FREE_LIMIT} commerces, sans les maquettes. Une formule débloque la suite.`);
+    : why ? '' : `Le plan gratuit te donne 1 ville, ${VR.FREE_LIMIT} commerces et 1 maquette. Une formule débloque la suite.`);
   $('#plans').innerHTML = VR.PLANS.map(p => `<article class="plan${p.best ? ' best' : ''}">${p.best ? '<span class="flag">Conseillé</span>' : ''}
     <h3>${esc(p.name)}</h3><div class="price">${eur(p.price)} <small>${esc(p.per)}</small></div><p class="fine" style="margin:0 0 8px">${esc(p.note)}</p>
     <ul class="perks">${p.perks.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -2349,6 +2372,7 @@ $('#plans').addEventListener('click', e => {
     $('#payMsg').textContent = 'Coche d’abord la case des conditions pour continuer vers le paiement.';
     return;
   }
+  VR.count('payer');
   if (choice.matches('[data-plan]')) $('#payMsg').textContent = 'Le paiement en ligne ouvre très bientôt. Reviens dans quelques jours !';
 });
 $('#payOk').addEventListener('change', () => { $('.consent').classList.remove('need'); $('#payMsg').textContent = ''; });
