@@ -98,8 +98,6 @@ a{color:#9cc1ff}
 
 /* ---------- Sections ---------- */
 section.s{padding:88px 0;position:relative}
-.film{display:grid;gap:28px;justify-items:center;align-items:center}.film video{display:block;width:min(100%,320px);height:auto;aspect-ratio:9/16;border-radius:26px;border:1px solid var(--line);background:#04112f}
-@media (min-width:860px){.film{grid-template-columns:1fr 340px;justify-items:start}}
 .kick{color:var(--yellow);text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:.78rem;margin:0 0 10px}
 h2.big{font-size:clamp(2rem,5vw,3.2rem);max-width:20ch}
 .lead{color:var(--muted);font-size:1.1rem;max-width:44rem}
@@ -489,19 +487,6 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
         <span class="blip" style="left:58%;top:5%"></span>
         <span class="blip b" style="left:66%;top:10%"></span>
         <span class="blip" style="left:30%;top:13%"></span>
-      </div>
-    </section>
-
-    <section class="s" id="film" style="background:#04112f">
-      <div class="wrap film">
-        <div>
-          <p class="kick">Le film</p>
-          <h2>Novazone en 19 secondes</h2>
-          <p class="lead">Scanne une ville, choisis un commerce sans site, montre-lui le sien. Ta première maquette est offerte.</p>
-          <button class="btn btn-main js-scan" type="button">🎁 Créer ma maquette offerte</button>
-          <p class="fine">Commerces fictifs. Voix générée par IA.</p>
-        </div>
-        <video controls playsinline preload="none" poster="videos/film.jpg" width="720" height="1280" src="videos/film-web.mp4" aria-label="Film de présentation de Novazone, 19 secondes"></video>
       </div>
     </section>
 
