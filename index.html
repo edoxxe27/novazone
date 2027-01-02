@@ -25,7 +25,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
 [hidden]{display:none!important}
 :root{
@@ -162,7 +161,7 @@ select{cursor:pointer}
 
 /* ---------- Vue application ---------- */
 #app{position:relative;z-index:1;min-height:100vh;padding-bottom:40px}
-.appbar{position:sticky;top:0;z-index:600;background:rgba(5,11,31,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.appbar{position:sticky;top:0;z-index:600;background:rgba(5,11,31,.96);border-bottom:1px solid var(--line)}
 .appbar .wrap{display:flex;align-items:center;gap:10px;min-height:64px;max-width:1400px}
 .appbar h2{font-size:1.2rem;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar h2 small{color:var(--muted);font-family:var(--fb);font-weight:500;font-size:.85rem;margin-left:6px}
@@ -171,7 +170,7 @@ select{cursor:pointer}
 .mapbox{position:relative;z-index:0;isolation:isolate;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);height:58vh;min-height:360px;background:#0a1433}
 @media (min-width:1000px){.mapbox{height:calc(100vh - 112px);position:sticky;top:80px}}
 #map{position:absolute;inset:0}
-.counter{position:absolute;z-index:500;left:12px;top:12px;right:12px;max-width:380px;padding:14px 16px;border-radius:16px;background:rgba(5,11,31,.82);backdrop-filter:blur(8px);border:1px solid var(--line);pointer-events:auto}
+.counter{position:absolute;z-index:500;left:12px;top:12px;right:12px;max-width:380px;padding:14px 16px;border-radius:16px;background:rgba(5,11,31,.9);border:1px solid var(--line);pointer-events:auto}
 .counter .big{font-family:var(--fh);font-weight:800;font-size:clamp(2.6rem,9vw,3.8rem);line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
 .counter .lbl{color:var(--ink);font-weight:600;margin:4px 0 10px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
@@ -263,10 +262,10 @@ dialog.fiche{width:min(1180px,calc(100vw - 16px));height:calc(100dvh - 16px);max
 /* ===== Couche « station orbitale » ===== */
 :root{--violet:#8b5cf6;--cyan:#5eead4;--fm:'JetBrains Mono',ui-monospace,'SFMono-Regular',monospace}
 body{background:radial-gradient(1100px 700px at 85% -10%,rgba(139,92,246,.16),transparent 60%),radial-gradient(900px 600px at -10% 35%,rgba(47,107,255,.14),transparent 60%),var(--night)}
-.nebula{position:fixed;inset:-15%;z-index:0;pointer-events:none;filter:blur(30px);opacity:.9;
+.nebula{position:fixed;inset:-15%;z-index:0;pointer-events:none;opacity:.9;
   background:radial-gradient(38% 28% at 18% 22%,rgba(139,92,246,.2),transparent 70%),radial-gradient(30% 22% at 82% 30%,rgba(94,234,212,.09),transparent 70%),radial-gradient(42% 32% at 62% 82%,rgba(47,107,255,.16),transparent 70%),radial-gradient(20% 16% at 40% 55%,rgba(236,72,153,.07),transparent 70%);}
 .nav{position:fixed;transition:background .3s ease,border-color .3s ease}
-.nav.solid{background:rgba(5,11,31,.7);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--line)}
+.nav.solid{background:rgba(5,11,31,.94);border-bottom:1px solid var(--line)}
 .kick{font-family:var(--fm);font-weight:600;letter-spacing:.22em;font-size:.72rem;display:inline-flex;align-items:center;gap:10px}
 .kick::before{content:"";width:22px;height:1px;background:linear-gradient(90deg,transparent,var(--yellow))}
 h2.big{background:linear-gradient(180deg,#fff 30%,#a9c2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -288,7 +287,8 @@ h2.big{background:linear-gradient(180deg,#fff 30%,#a9c2ff);-webkit-background-cl
 .earth::before{content:"";position:absolute;inset:0;border-radius:50%;
   background:repeating-radial-gradient(circle at 50% 50%,transparent 0 46px,rgba(160,200,255,.07) 46px 47px),repeating-conic-gradient(from 0deg,transparent 0 3deg,rgba(160,200,255,.055) 3deg 3.15deg);
   -webkit-mask-image:radial-gradient(circle at 50% 8%,#000 0,transparent 42%);mask-image:radial-gradient(circle at 50% 8%,#000 0,transparent 42%)}
-.earth::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 330deg,rgba(250,204,21,.04) 340deg,rgba(250,204,21,.28) 359deg,transparent 360deg);animation:sweep 9s linear infinite;mix-blend-mode:screen}
+.earth::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 330deg,rgba(250,204,21,.04) 340deg,rgba(250,204,21,.28) 359deg,transparent 360deg);animation:sweep 9s linear infinite}
+.off *,.off *::before,.off *::after{animation-play-state:paused!important}
 @keyframes sweep{to{transform:rotate(360deg)}}
 /* Surface : continents, lumières des villes et nuages qui défilent lentement */
 .earth{box-shadow:0 0 0 2px rgba(150,205,255,.55),0 -6px 26px 6px rgba(110,180,255,.55),0 -20px 90px 24px rgba(60,130,255,.4),0 -4px 220px 60px rgba(47,107,255,.22),inset 0 26px 60px rgba(190,230,255,.45)}
@@ -773,7 +773,6 @@ dialog.pay{width:min(980px,calc(100vw - 16px))}
 
 <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="trades.js?v=23"></script>
 <script>
 (function () {
@@ -852,44 +851,26 @@ const fmtEur = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency
 const slug = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ville';
 
 /* ---------- Étoiles ---------- */
-(function stars() {
+(function stars() { // dessinées une seule fois : les redessiner à chaque image ralentissait toute la page
   const c = $('#stars'), ctx = c.getContext('2d');
-  let w, h, list = [], shoot = null;
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = innerWidth; h = innerHeight;
-    c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.min(450, Math.round(w * h / 2400));
-    list = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.25 + .2, p: Math.random() * 6.28, s: .4 + Math.random() * 1.6, v: Math.random() * .06 + .01, c: Math.random() < .15 ? '#ffe9a8' : (Math.random() < .3 ? '#bcd3ff' : '#ffffff') }));
-    if (reduceMotion) draw(0);
-  }
-  function draw(t) {
-    ctx.clearRect(0, 0, w, h);
-    for (const s of list) {
-      ctx.globalAlpha = reduceMotion ? .75 : .3 + .7 * Math.abs(Math.sin(s.p + t / 1000 * s.s));
-      ctx.fillStyle = s.c;
-      const y = ((s.y - scrollY * s.r * .12) % h + h) % h; // les grosses étoiles (proches) défilent plus vite
-      ctx.beginPath(); ctx.arc(s.x, y, s.r, 0, 6.283); ctx.fill();
-      if (!reduceMotion) { s.y += s.v; if (s.y > h) { s.y = 0; s.x = Math.random() * w; } }
+  let w = 0;
+  function draw() {
+    if (innerWidth === w) return; // la barre d'adresse du téléphone change la hauteur sans arrêt
+    w = innerWidth;
+    const h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    c.width = w * dpr; c.height = h * dpr; ctx.scale(dpr, dpr);
+    for (let n = Math.min(450, Math.round(w * h / 2400)); n--;) {
+      const k = Math.random();
+      ctx.globalAlpha = .35 + Math.random() * .6;
+      ctx.fillStyle = k < .15 ? '#ffe9a8' : k < .4 ? '#bcd3ff' : '#ffffff';
+      ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, Math.random() * 1.25 + .2, 0, 6.283); ctx.fill();
     }
-    if (!reduceMotion) {
-      if (!shoot && Math.random() < .004) shoot = { x: Math.random() * w * .8, y: Math.random() * h * .4, l: 0 };
-      if (shoot) {
-        shoot.l += 1;
-        const len = 90, k = shoot.l * 9;
-        const g = ctx.createLinearGradient(shoot.x + k, shoot.y + k * .45, shoot.x + k - len, shoot.y + (k - len) * .45);
-        g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.globalAlpha = Math.max(0, 1 - shoot.l / 50); ctx.strokeStyle = g; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(shoot.x + k, shoot.y + k * .45); ctx.lineTo(shoot.x + k - len, shoot.y + (k - len) * .45); ctx.stroke();
-        if (shoot.l > 50) shoot = null;
-      }
-    }
-    ctx.globalAlpha = 1;
   }
-  function loop(t) { draw(t); requestAnimationFrame(loop); }
-  addEventListener('resize', resize);
-  resize();
-  if (!reduceMotion) requestAnimationFrame(loop);
+  addEventListener('resize', draw);
+  draw();
+  // Les animations s'arrêtent dès qu'elles sortent de l'écran.
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)));
+  $$('.hero, .marquee').forEach(x => io.observe(x));
 })();
 
 /* ---------- Galerie d'exemples ---------- */
@@ -1047,6 +1028,34 @@ async function geocode(q, say) {
 }
 
 /* ---------- Overpass (serveurs de secours + 3 essais) ---------- */
+async function askOverpass(srv, query, signal) {
+  const r = await fetch(srv, { method: 'POST', body: new URLSearchParams({ data: query }), signal });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (!j || !Array.isArray(j.elements)) throw new Error('Réponse illisible');
+  if (!j.elements.length && j.remark && /error|timed out|out of memory/i.test(j.remark)) throw new Error(j.remark);
+  return j;
+}
+// Première bonne réponse : le serveur suivant démarre si le précédent échoue ou traîne plus de « gap » ms.
+function firstOk(list, ask, gap, max = 100000) {
+  return new Promise((ok, ko) => {
+    const ctrls = [];
+    let pending = 0, timer, over = false;
+    const end = (fn, v) => { over = true; clearTimeout(timer); ctrls.forEach(c => c.abort()); fn(v); };
+    const next = () => {
+      clearTimeout(timer);
+      const c = new AbortController(), x = list[ctrls.length], kill = setTimeout(() => c.abort(), max);
+      ctrls.push(c); pending++;
+      if (ctrls.length < list.length) timer = setTimeout(next, gap);
+      ask(x, c.signal).finally(() => clearTimeout(kill)).then(v => { if (!over) end(ok, v); }, e => {
+        pending--;
+        if (over) return;
+        if (ctrls.length < list.length) next(); else if (!pending) end(ko, e);
+      });
+    };
+    next();
+  });
+}
 async function overpass(query, say, maxAttempts = 3) {
   const delays = [0, 4000, 9000];
   let lastErr;
@@ -1054,19 +1063,7 @@ async function overpass(query, say, maxAttempts = 3) {
     if (attempt > 0) {
       for (let s = delays[attempt] / 1000; s > 0; s--) { say(`Serveurs saturés — nouvel essai ${attempt + 1}/${maxAttempts} dans ${s} s…`, true); await sleep(1000); }
     }
-    for (const srv of OVERPASS_SERVERS) {
-      try {
-        const r = await fetchT(srv, { method: 'POST', body: new URLSearchParams({ data: query }) }, 100000);
-        if (r.ok) {
-          const j = await r.json();
-          if (j && Array.isArray(j.elements)) {
-            if (!j.elements.length && j.remark && /error|timed out|out of memory/i.test(j.remark)) throw new Error(j.remark);
-            return j;
-          }
-        }
-        lastErr = new Error('HTTP ' + r.status);
-      } catch (e) { lastErr = e; }
-    }
+    try { return await firstOk(OVERPASS_SERVERS, (srv, signal) => askOverpass(srv, query, signal), 8000); } catch (e) { lastErr = e; }
   }
   throw lastErr || new Error('Overpass indisponible');
 }
@@ -1198,7 +1195,7 @@ async function verifyAll() {
   const todo = allItems().filter(it => it.cat !== 'probable' && !presence[it.id] && !fresh(it.id));
   const total = todo.length;
   if (!total) { setVerify(''); return; }
-  let done = 0, found = 0, sinceSave = 0, failed = 0;
+  let done = 0, found = 0, sinceSave = 0, failed = 0, drawn = 0;
   verifying = true;
   const say = () => setVerify(`🔎 Recherche de sites cachés : ${done}/${total} vérifiés · ${found} écarté${found > 1 ? 's' : ''}`);
   say();
@@ -1220,7 +1217,7 @@ async function verifyAll() {
       done++; sinceSave++;
       if (run !== verifyRun) return;
       say();
-      if (hit) { found++; renderCounts(); renderList(false); }
+      if (hit) { found++; if (Date.now() - drawn > 2000) { drawn = Date.now(); renderCounts(); renderList(false); } }
       if (fiche.open && fItem && fItem.id === it.id) renderVerif();
       if (sinceSave >= 15) { sinceSave = 0; LS.set('vr_dns2', dnsCache); }
     }
@@ -1239,6 +1236,7 @@ async function verifyAll() {
 /* ---------- Scan ---------- */
 const scanDlg = $('#scanDlg');
 function openScanDlg() {
+  loadLeaflet().catch(() => {});
   const nSeen = citiesSeen(), ac = VR.access();
   $('#choices').innerHTML = ''; setStatus(ac === VR.ACCESS.free ? (nSeen.length ? 'Ton essai gratuit d’1 ville est utilisé : une formule débloque les autres villes.' : 'Essai gratuit : 1 ville. Choisis celle où tu veux trouver tes clients.') : '');
   const pl = LS.get('vr_plan', null);
@@ -1322,13 +1320,17 @@ async function startScan(city) {
 }
 
 /* ---------- Carte ---------- */
-let map = null, markerLayer = null;
+let map = null, markerLayer = null, leafletP = null;
+function loadLeaflet() { // chargé seulement pour la carte, pas sur l'accueil
+  const add = (tag, o) => new Promise((ok, ko) => {
+    const el = Object.assign(document.createElement(tag), { crossOrigin: 'anonymous', referrerPolicy: 'no-referrer', onload: ok, onerror: ko }, o);
+    document.head.insertBefore(el, $('style')); // avant nos styles, pour qu'ils gardent la priorité
+  });
+  const u = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.';
+  return leafletP = leafletP || Promise.all([add('link', { rel: 'stylesheet', href: u + 'css' }), add('script', { src: u + 'js' })]).catch(e => { leafletP = null; throw e; });
+}
 function ensureMap() {
-  if (map) return true;
-  if (typeof L === 'undefined') {
-    $('.mapbox').insertAdjacentHTML('beforeend', '<div class="map-note">La carte n’a pas pu se charger (connexion ?). La liste des prospects reste utilisable.</div>');
-    return false;
-  }
+  if (map) return;
   map = L.map('map', { preferCanvas: true, zoomControl: true, attributionControl: true });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, attribution: 'Imagerie © Esri, Maxar, Earthstar Geographics'
@@ -1338,10 +1340,15 @@ function ensureMap() {
   }).addTo(map);
   map.zoomControl.setPosition('bottomright');
   markerLayer = L.layerGroup().addTo(map);
-  return true;
 }
 function drawMarkers(list, fit) {
-  if (!ensureMap()) return;
+  if (typeof L === 'undefined') {
+    loadLeaflet().then(() => { const n = $('.map-note'); if (n) n.hidden = true; if (current) drawMarkers(filtered(), true); }, () => {
+      if (!$('.map-note')) $('.mapbox').insertAdjacentHTML('beforeend', '<div class="map-note">La carte n’a pas pu se charger (connexion ?). La liste des prospects reste utilisable.</div>');
+    });
+    return;
+  }
+  ensureMap();
   markerLayer.clearLayers();
   const pts = [];
   list.forEach(it => {
